@@ -67,5 +67,5 @@ variable "default_username" {
 variable "ssh_public_key_path" {
   description = "Path to the SSH public key used by Cloud-init"
   type        = string
-  default     = "~/.ssh/homelab_ed25519.pub"
+  default     = "~/.ssh/proxmox_terraform.pub"
 }
