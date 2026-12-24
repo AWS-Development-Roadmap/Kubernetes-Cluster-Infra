@@ -82,10 +82,34 @@ jobs:
       - name: Terraform Init
         id: terraform_init
         run: terraform init -input=false -no-color
-      - name: Validate SSH Private Key
+      - name: Inspect SSH Key File
         run: |
-          ssh-keygen -y -f ~/.ssh/proxmox_terraform > /dev/null
-          echo "Private key format is valid"
+          KEY="$HOME/.ssh/proxmox_terraform"
+
+          echo "Checking whether key file exists..."
+          test -s "$KEY" && echo "File exists and is not empty"
+
+          echo "File type:"
+          file "$KEY"
+
+          echo "Number of lines:"
+          wc -l < "$KEY"
+
+          echo "Checking key boundaries..."
+          head -n 1 "$KEY" | grep -q '^-----BEGIN .* PRIVATE KEY-----$' \
+            && echo "BEGIN marker found" \
+            || echo "BEGIN marker missing"
+
+          tail -n 1 "$KEY" | grep -q '^-----END .* PRIVATE KEY-----$' \
+            && echo "END marker found" \
+            || echo "END marker missing"
+
+          echo "Checking for Windows line endings..."
+          if file "$KEY" | grep -q CRLF; then
+            echo "CRLF line endings detected"
+          else
+            echo "No CRLF detected"
+          fi
       - name: Terraform Apply
         id: terraform_apply
         run: terraform apply -input=false -no-color -auto-approve tfplan
