@@ -55,7 +55,7 @@ variable "network_mtu" {
 variable "debian_template_id" {
   description = "Proxmox VM ID of the Debian cloud-init template"
   type        = number
-  default     = 9000
+  default     = 9101
 }
 
 variable "default_username" {
