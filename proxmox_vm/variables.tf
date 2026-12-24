@@ -47,3 +47,7 @@ variable "ssh_public_key" {
   type      = string
   sensitive = true
 }
+
+variable "user_data_file_id" {
+  type = string
+}

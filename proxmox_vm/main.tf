@@ -45,10 +45,16 @@ resource "proxmox_virtual_environment_vm" "this" {
       }
     }
 
-    user_account {
-      username = var.username
-      keys     = [var.ssh_public_key]
+    dns {
+      servers = ["192.168.0.1"]
+      domain  = "hsd1.ga.comcast.net"
     }
+
+    user_data_file_id = var.user_data_file_id
+  }
+
+  agent {
+    enabled = true
   }
 
   agent {
