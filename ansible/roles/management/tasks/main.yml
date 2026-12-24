@@ -28,6 +28,14 @@
     group: "1001"
     mode: "0755"
 
+- name: Deploy Homepage Docker configuration
+  ansible.builtin.template:
+    src: docker.yaml.j2
+    dest: "{{ management_root }}/homepage/docker.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Deploy management Docker Compose file
   ansible.builtin.template:
     src: docker-compose.yml.j2

@@ -1,3 +1,4 @@
+```yaml
 services:
   homepage:
     image: ghcr.io/gethomepage/homepage:latest
@@ -8,6 +9,7 @@ services:
       HOMEPAGE_ALLOWED_HOSTS: "192.168.0.150:3000"
     volumes:
       - "{{ management_root }}/homepage:/app/config"
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
 
   portainer:
@@ -18,6 +20,12 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - "{{ management_root }}/portainer:/data"
+    labels:
+      - homepage.group=Management
+      - homepage.name=Portainer
+      - homepage.icon=portainer.png
+      - homepage.href=http://192.168.0.150:9000
+      - homepage.description=Docker container management
     restart: unless-stopped
 
   uptime-kuma:
@@ -29,6 +37,12 @@ services:
       - "{{ management_root }}/uptime-kuma:/app/data"
     environment:
       - TZ={{ management_timezone }}
+    labels:
+      - homepage.group=Management
+      - homepage.name=Uptime Kuma
+      - homepage.icon=uptime-kuma.png
+      - homepage.href=http://192.168.0.150:3001
+      - homepage.description=Service monitoring
     restart: unless-stopped
 
   netdata:
@@ -46,6 +60,12 @@ services:
       - SYS_PTRACE
     security_opt:
       - apparmor:unconfined
+    labels:
+      - homepage.group=Management
+      - homepage.name=Netdata
+      - homepage.icon=netdata.png
+      - homepage.href=http://192.168.0.150:19999
+      - homepage.description=System monitoring
     restart: unless-stopped
 
   semaphore:
@@ -62,4 +82,11 @@ services:
       SEMAPHORE_ADMIN_PASSWORD: "pass"
       SEMAPHORE_ADMIN_NAME: Administrator
       SEMAPHORE_ADMIN_EMAIL: admin@example.local
+    labels:
+      - homepage.group=Management
+      - homepage.name=Semaphore
+      - homepage.icon=ansible.png
+      - homepage.href=http://192.168.0.150:3002
+      - homepage.description=Ansible automation
     restart: unless-stopped
+```
