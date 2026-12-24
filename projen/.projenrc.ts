@@ -38,6 +38,9 @@ const terraformEnvironment = {
   AWS_SECRET_ACCESS_KEY: "${{ secrets.RUSTFS_SECRET_KEY }}",
 };
 
+/**
+ * Configure the Proxmox SSH private key.
+ */
 const configureSshKeySteps = [
   {
     name: "Configure Proxmox SSH Key",
@@ -45,13 +48,51 @@ const configureSshKeySteps = [
       PROXMOX_SSH_PRIVATE_KEY_B64: "${{ secrets.PROXMOX_SSH_PRIVATE_KEY_B64 }}",
     },
     run: [
-      "mkdir -p ~/.ssh",
-      "chmod 700 ~/.ssh",
-      "printf '%s' \"$PROXMOX_SSH_PRIVATE_KEY_B64\" | base64 --decode > ~/.ssh/proxmox_terraform",
-      "chmod 600 ~/.ssh/proxmox_terraform",
-      "ssh-keygen -y -f ~/.ssh/proxmox_terraform > ~/.ssh/proxmox_terraform.pub",
-      "chmod 644 ~/.ssh/proxmox_terraform.pub",
+      "set -euo pipefail",
+      'mkdir -p "$HOME/.ssh"',
+      'chmod 700 "$HOME/.ssh"',
+      'printf "%s" "$PROXMOX_SSH_PRIVATE_KEY_B64" | base64 --decode > "$HOME/.ssh/proxmox_terraform"',
+      'chmod 600 "$HOME/.ssh/proxmox_terraform"',
+      'ssh-keygen -y -f "$HOME/.ssh/proxmox_terraform" > "$HOME/.ssh/proxmox_terraform.pub"',
+      'chmod 644 "$HOME/.ssh/proxmox_terraform.pub"',
       "echo 'SSH keys configured successfully'",
+    ].join("\n"),
+  },
+];
+
+/**
+ * Configure SSH trust for Proxmox.
+ *
+ * Required before Terraform Plan, Apply, and Destroy.
+ */
+const configureProxmoxKnownHostsSteps = [
+  {
+    name: "Configure Proxmox SSH known host",
+    run: [
+      "set -euo pipefail",
+      'mkdir -p "$HOME/.ssh"',
+      'chmod 700 "$HOME/.ssh"',
+      ': > "$HOME/.ssh/known_hosts"',
+      'ssh-keyscan -T 10 -H 192.168.0.20 > "$HOME/.ssh/known_hosts"',
+      'test -s "$HOME/.ssh/known_hosts"',
+      'chmod 600 "$HOME/.ssh/known_hosts"',
+      "echo 'Proxmox SSH host key configured'",
+    ].join("\n"),
+  },
+];
+
+/**
+ * Configure SSH trust for the management VM.
+ *
+ * Required after Terraform Apply and before Ansible.
+ */
+const configureManagementKnownHostsSteps = [
+  {
+    name: "Configure Management VM SSH known host",
+    run: [
+      "set -euo pipefail",
+      'ssh-keyscan -T 10 -H 192.168.0.150 >> "$HOME/.ssh/known_hosts"',
+      "echo 'Management VM SSH host key configured'",
     ].join("\n"),
   },
 ];
@@ -84,6 +125,7 @@ planWorkflow?.addJob("plan", {
       uses: "actions/checkout@v4",
     },
     ...configureSshKeySteps,
+    ...configureProxmoxKnownHostsSteps,
     {
       name: "Terraform Init",
       run: "terraform init -input=false -no-color",
@@ -135,6 +177,9 @@ applyWorkflow?.on({
   workflowDispatch: {},
 });
 
+/**
+ * Plan job for the Apply workflow.
+ */
 applyWorkflow?.addJob("plan", {
   name: "Terraform Plan",
   runsOn: ["self-hosted"],
@@ -150,6 +195,7 @@ applyWorkflow?.addJob("plan", {
       uses: "actions/checkout@v4",
     },
     ...configureSshKeySteps,
+    ...configureProxmoxKnownHostsSteps,
     {
       name: "Terraform Init",
       run: "terraform init -input=false -no-color",
@@ -192,6 +238,9 @@ applyWorkflow?.addJob("plan", {
   ],
 });
 
+/**
+ * Apply job.
+ */
 applyWorkflow?.addJob("apply", {
   name: "Terraform Apply",
   runsOn: ["self-hosted"],
@@ -209,6 +258,7 @@ applyWorkflow?.addJob("apply", {
       uses: "actions/checkout@v4",
     },
     ...configureSshKeySteps,
+    ...configureProxmoxKnownHostsSteps,
     {
       name: "Download Terraform Plan",
       uses: "actions/download-artifact@v4",
@@ -221,13 +271,10 @@ applyWorkflow?.addJob("apply", {
       run: "terraform init -input=false -no-color",
     },
     {
-      name: "Configure SSH known hosts",
-      run: 'mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh" && : > "$HOME/.ssh/known_hosts" && ssh-keyscan -H 192.168.0.20 192.168.0.150 >> "$HOME/.ssh/known_hosts" && chmod 600 "$HOME/.ssh/known_hosts"',
-    },
-    {
       name: "Terraform Apply",
       run: "terraform apply -input=false -no-color -auto-approve tfplan",
     },
+    ...configureManagementKnownHostsSteps,
     {
       name: "Run Ansible",
       workingDirectory: "ansible",
@@ -261,6 +308,7 @@ destroyWorkflow?.addJob("destroy", {
       uses: "actions/checkout@v4",
     },
     ...configureSshKeySteps,
+    ...configureProxmoxKnownHostsSteps,
     {
       name: "Terraform Init",
       run: "terraform init -input=false -no-color",
@@ -310,7 +358,6 @@ destroyWorkflow?.addJob("destroy", {
 project.synth();
 
 const sourceWorkflows = path.join(process.cwd(), ".github", "workflows");
-
 const rootWorkflows = path.join(process.cwd(), "..", ".github", "workflows");
 
 fs.mkdirSync(rootWorkflows, { recursive: true });
