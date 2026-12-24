@@ -225,13 +225,9 @@ applyWorkflow?.addJob("apply", {
       run: "terraform apply -input=false -no-color -auto-approve tfplan",
     },
     {
-      name: "Run Ansible Configuration",
+      name: "Run Ansible",
       workingDirectory: "ansible",
-      run: [
-        "ansible-playbook",
-        "-i ansible/inventory/hosts.ini",
-        "ansible/playbook/site.yml",
-      ].join(" "),
+      run: "ansible-playbook -i inventory/hosts.ini playbook/site.yml",
     },
   ],
 });
