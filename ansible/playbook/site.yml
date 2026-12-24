@@ -1,0 +1,6 @@
+---
+- name: Configure homelab servers
+  hosts: debian_servers
+  become: true
+  roles:
+    - common

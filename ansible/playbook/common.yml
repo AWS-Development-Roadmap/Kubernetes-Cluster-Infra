@@ -1,0 +1,6 @@
+---
+- name: Apply common Debian server configuration
+  hosts: debian_servers
+  become: true
+  roles:
+    - common
