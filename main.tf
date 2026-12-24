@@ -1,15 +1,18 @@
 module "proxmox_vm" {
-  source   = "./proxmox_vm"
-  for_each = local.vms
+  source         = "./proxmox_vm"
+  for_each       = local.vms
+  vm_id          = tonumber(each.key)
+  name           = each.value.name
+  cores          = each.value.cores
+  memory         = each.value.memory
+  disk_size      = each.value.disk_size
+  mac_address    = try(each.value.mac_address, null)
 
-  vm_id        = each.key
-  name         = each.value.name
-  cores        = each.value.cores
-  memory       = each.value.memory
-  disk_size    = each.value.disk_size
-  mac_address  = each.value.mac_address
-  node_name    = var.proxmox_node
-  datastore_id = var.datastore_id
-  bridge       = var.network_bridge
-  talos_iso_id = proxmox_download_file.talos_iso.id
+  node_name      = var.proxmox_node
+  template_vm_id = var.debian_template_id
+  datastore_id   = var.datastore_id
+  bridge         = var.network_bridge
+
+  username       = var.default_username
+  ssh_public_key = local.ssh_public_key
 }

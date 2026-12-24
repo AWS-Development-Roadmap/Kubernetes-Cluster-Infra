@@ -1,41 +1,69 @@
-resource "proxmox_virtual_environment_vm" "talos" {
-  vm_id           = var.vm_id
-  name            = var.name
-  node_name       = var.node_name
-  started         = true
-  stop_on_destroy = true
-  machine         = "q35"
-  bios            = "ovmf"
-  cpu {
-    type    = "host"
-    cores   = var.cores
-    sockets = 1
+resource "proxmox_virtual_environment_vm" "this" {
+  vm_id     = var.vm_id
+  name      = var.name
+  node_name = var.node_name
+
+  description = "Managed by Terraform"
+
+  started = true
+  on_boot = true
+
+  clone {
+    vm_id = var.template_vm_id
+    full  = true
   }
+
+  cpu {
+    cores = var.cores
+    type  = "host"
+  }
+
   memory {
     dedicated = var.memory
   }
+
   disk {
     datastore_id = var.datastore_id
     interface    = "scsi0"
     size         = var.disk_size
+    iothread     = true
     discard      = "on"
   }
-  cdrom {
-    file_id = var.talos_iso_id
-  }
+
   network_device {
     bridge      = var.bridge
     model       = "virtio"
     mac_address = var.mac_address
   }
-  boot_order = [
-    "ide3",
-    "scsi0"
-  ]
-  serial_device {
-    device = "socket"
+
+  initialization {
+    datastore_id = var.datastore_id
+
+    ip_config {
+      ipv4 {
+        address = "dhcp"
+      }
+    }
+
+    user_account {
+      username = var.username
+      keys     = [var.ssh_public_key]
+    }
   }
+
+  agent {
+    enabled = true
+  }
+
+  serial_device {}
+
   vga {
-    type = "std"
+    type = "serial0"
   }
+
+  operating_system {
+    type = "l26"
+  }
+
+  tags = ["terraform", "debian"]
 }

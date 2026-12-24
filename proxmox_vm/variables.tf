@@ -19,11 +19,16 @@ variable "disk_size" {
 }
 
 variable "mac_address" {
-  type = string
+  type    = string
+  default = null
 }
 
 variable "node_name" {
   type = string
+}
+
+variable "template_vm_id" {
+  type = number
 }
 
 variable "datastore_id" {
@@ -34,6 +39,11 @@ variable "bridge" {
   type = string
 }
 
-variable "talos_iso_id" {
+variable "username" {
   type = string
+}
+
+variable "ssh_public_key" {
+  type      = string
+  sensitive = true
 }

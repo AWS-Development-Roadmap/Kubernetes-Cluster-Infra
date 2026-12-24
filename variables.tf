@@ -56,3 +56,21 @@ variable "network_mtu" {
   type    = number
   default = 1500
 }
+
+variable "debian_template_id" {
+  description = "Proxmox VM ID of the Debian cloud-init template"
+  type        = number
+  default     = 9000
+}
+
+variable "default_username" {
+  description = "Default Linux user created by Cloud-init"
+  type        = string
+  default     = "nurhaque"
+}
+
+variable "ssh_public_key_path" {
+  description = "Path to the SSH public key used by Cloud-init"
+  type        = string
+  default     = "~/.ssh/homelab_ed25519.pub"
+}

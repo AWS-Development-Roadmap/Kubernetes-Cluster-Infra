@@ -1,7 +1,8 @@
-resource "proxmox_download_file" "talos_iso" {
-  content_type = "iso"
+resource "proxmox_virtual_environment_download_file" "debian_image" {
+  content_type = "import"
   datastore_id = "local"
   node_name    = var.proxmox_node
-  url          = "https://github.com/siderolabs/talos/releases/download/v1.14.0/metal-amd64.iso"
-  file_name    = "talos-v1.14.0-metal-amd64.iso"
+
+  url       = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2"
+  file_name = "debian-13-genericcloud-amd64.qcow2"
 }
