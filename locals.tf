@@ -7,7 +7,7 @@ locals {
       cores     = 8
       memory    = 8096
       disk_size = 64
-      ip_address = "192.168.0.150"
+      ip_address = "192.168.0.150/24"
     }
   }
 
