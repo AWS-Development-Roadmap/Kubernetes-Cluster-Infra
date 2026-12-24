@@ -26,8 +26,9 @@ jobs:
           chmod 700 ~/.ssh
           printf '%s' "$PROXMOX_SSH_PRIVATE_KEY_B64" | base64 --decode > ~/.ssh/proxmox_terraform
           chmod 600 ~/.ssh/proxmox_terraform
-          ssh-keygen -y -f ~/.ssh/proxmox_terraform > /dev/null
-          echo 'Proxmox SSH private key validated successfully'
+          ssh-keygen -y -f ~/.ssh/proxmox_terraform > ~/.ssh/proxmox_terraform.pub
+          chmod 644 ~/.ssh/proxmox_terraform.pub
+          echo 'SSH keys configured successfully'
       - name: Terraform Init
         id: terraform_init
         run: terraform init -input=false -no-color
