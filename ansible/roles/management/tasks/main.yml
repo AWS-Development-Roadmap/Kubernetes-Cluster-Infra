@@ -1,0 +1,36 @@
+---
+- name: Create management directory
+  ansible.builtin.file:
+    path: "{{ management_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create service data directories
+  ansible.builtin.file:
+    path: "{{ management_root }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - homepage
+    - portainer
+    - uptime-kuma
+    - netdata
+    - semaphore
+
+- name: Deploy management Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ management_root }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart management stack
+
+- name: Start management services
+  community.docker.docker_compose_v2:
+    project_src: "{{ management_root }}"
+    state: present

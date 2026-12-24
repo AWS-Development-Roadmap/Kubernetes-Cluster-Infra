@@ -1,0 +1,65 @@
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    ports:
+      - "{{ management_services.homepage.port }}:3000"
+    volumes:
+      - "{{ management_root }}/homepage:/app/config"
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - TZ={{ management_timezone }}
+    restart: unless-stopped
+
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: portainer
+    ports:
+      - "{{ management_services.portainer.port }}:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - "{{ management_root }}/portainer:/data"
+    restart: unless-stopped
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    ports:
+      - "{{ management_services.uptime_kuma.port }}:3001"
+    volumes:
+      - "{{ management_root }}/uptime-kuma:/app/data"
+    environment:
+      - TZ={{ management_timezone }}
+    restart: unless-stopped
+
+  netdata:
+    image: netdata/netdata:stable
+    container_name: netdata
+    ports:
+      - "{{ management_services.netdata.port }}:19999"
+    volumes:
+      - "{{ management_root }}/netdata:/var/lib/netdata"
+      - /etc/passwd:/host/etc/passwd:ro
+      - /etc/group:/host/etc/group:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - apparmor:unconfined
+    restart: unless-stopped
+
+  semaphore:
+    image: semaphoreui/semaphore:latest
+    container_name: semaphore
+    ports:
+      - "{{ management_services.semaphore.port }}:3000"
+    volumes:
+      - "{{ management_root }}/semaphore:/var/lib/semaphore"
+    environment:
+      SEMAPHORE_DB_DIALECT: bolt
+      SEMAPHORE_ADMIN: admin
+      SEMAPHORE_ADMIN_PASSWORD: CHANGE_ME
+      SEMAPHORE_ADMIN_NAME: Administrator
+      SEMAPHORE_ADMIN_EMAIL: admin@example.local
+    restart: unless-stopped

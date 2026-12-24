@@ -41,7 +41,8 @@ resource "proxmox_virtual_environment_vm" "this" {
 
     ip_config {
       ipv4 {
-        address = "dhcp"
+        address = var.ip_address
+        gateway = "192.168.0.1"
       }
     }
 

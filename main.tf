@@ -16,4 +16,5 @@ module "proxmox_vm" {
   username          = var.default_username
   ssh_public_key    = local.ssh_public_key
   user_data_file_id = proxmox_virtual_environment_file.cloud_init[each.key].id
+  ip_address        = each.value.ip_address
 }

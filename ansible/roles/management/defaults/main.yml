@@ -1,0 +1,16 @@
+---
+management_root: /opt/management
+
+management_services:
+  homepage:
+    port: 3000
+  portainer:
+    port: 9000
+  uptime_kuma:
+    port: 3001
+  netdata:
+    port: 19999
+  semaphore:
+    port: 3002
+
+management_timezone: America/New_York

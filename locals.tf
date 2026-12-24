@@ -3,24 +3,11 @@ locals {
 
   vms = {
     "301" = {
-      name      = "docker-01"
-      cores     = 4
-      memory    = 4096
+      name      = "management-01"
+      cores     = 8
+      memory    = 8096
       disk_size = 64
-    }
-
-    "302" = {
-      name      = "monitoring-01"
-      cores     = 2
-      memory    = 4096
-      disk_size = 64
-    }
-
-    "303" = {
-      name      = "database-01"
-      cores     = 4
-      memory    = 8192
-      disk_size = 100
+      ip_address = "192.168.0.150"
     }
   }
 

@@ -51,3 +51,7 @@ variable "ssh_public_key" {
 variable "user_data_file_id" {
   type = string
 }
+
+variable "ip_address" {
+  type = string
+}
