@@ -1,0 +1,7 @@
+---
+- name: Configure SSH access across homelab
+  hosts: ssh_managed
+  become: true
+
+  roles:
+    - ssh_access

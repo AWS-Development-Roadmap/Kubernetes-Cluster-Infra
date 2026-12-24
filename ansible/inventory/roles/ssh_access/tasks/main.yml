@@ -1,0 +1,8 @@
+---
+- name: Install authorized SSH public keys
+  ansible.posix.authorized_key:
+    user: "{{ ssh_access_user }}"
+    key: "{{ item.key }}"
+    state: present
+    manage_dir: true
+  loop: "{{ ssh_authorized_keys }}"
