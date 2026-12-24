@@ -42,13 +42,15 @@ const configureSshKeySteps = [
   {
     name: "Configure Proxmox SSH Key",
     env: {
-      PROXMOX_SSH_PRIVATE_KEY: "${{ secrets.PROXMOX_SSH_PRIVATE_KEY }}",
+      PROXMOX_SSH_PRIVATE_KEY_B64: "${{ secrets.PROXMOX_SSH_PRIVATE_KEY_B64 }}",
     },
     run: [
       "mkdir -p ~/.ssh",
       "chmod 700 ~/.ssh",
-      "printf '%s' \"$PROXMOX_SSH_PRIVATE_KEY\" > ~/.ssh/proxmox_terraform",
+      "printf '%s' \"$PROXMOX_SSH_PRIVATE_KEY_B64\" | base64 --decode > ~/.ssh/proxmox_terraform",
       "chmod 600 ~/.ssh/proxmox_terraform",
+      "ssh-keygen -y -f ~/.ssh/proxmox_terraform > /dev/null",
+      "echo 'Proxmox SSH private key validated successfully'",
     ].join("\n"),
   },
 ];

@@ -19,12 +19,14 @@ jobs:
       - name: Configure Proxmox SSH Key
         id: configure_proxmox_ssh_key
         env:
-          PROXMOX_SSH_PRIVATE_KEY: ${{ secrets.PROXMOX_SSH_PRIVATE_KEY }}
+          PROXMOX_SSH_PRIVATE_KEY_B64: ${{ secrets.PROXMOX_SSH_PRIVATE_KEY_B64 }}
         run: |-
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s' "$PROXMOX_SSH_PRIVATE_KEY" > ~/.ssh/proxmox_terraform
+          printf '%s' "$PROXMOX_SSH_PRIVATE_KEY_B64" | base64 --decode > ~/.ssh/proxmox_terraform
           chmod 600 ~/.ssh/proxmox_terraform
+          ssh-keygen -y -f ~/.ssh/proxmox_terraform > /dev/null
+          echo 'Proxmox SSH private key validated successfully'
       - name: Terraform Init
         id: terraform_init
         run: terraform init -input=false -no-color
@@ -68,12 +70,14 @@ jobs:
       - name: Configure Proxmox SSH Key
         id: configure_proxmox_ssh_key
         env:
-          PROXMOX_SSH_PRIVATE_KEY: ${{ secrets.PROXMOX_SSH_PRIVATE_KEY }}
+          PROXMOX_SSH_PRIVATE_KEY_B64: ${{ secrets.PROXMOX_SSH_PRIVATE_KEY_B64 }}
         run: |-
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s' "$PROXMOX_SSH_PRIVATE_KEY" > ~/.ssh/proxmox_terraform
+          printf '%s' "$PROXMOX_SSH_PRIVATE_KEY_B64" | base64 --decode > ~/.ssh/proxmox_terraform
           chmod 600 ~/.ssh/proxmox_terraform
+          ssh-keygen -y -f ~/.ssh/proxmox_terraform > /dev/null
+          echo 'Proxmox SSH private key validated successfully'
       - name: Download Terraform Plan
         id: download_terraform_plan
         uses: actions/download-artifact@v4
@@ -82,10 +86,6 @@ jobs:
       - name: Terraform Init
         id: terraform_init
         run: terraform init -input=false -no-color
-      - name: Validate SSH Private Key
-        run: |
-          ssh-keygen -y -f "$HOME/.ssh/proxmox_terraform" > /dev/null
-          echo "Private key is valid"
       - name: Terraform Apply
         id: terraform_apply
         run: terraform apply -input=false -no-color -auto-approve tfplan
