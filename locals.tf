@@ -23,7 +23,7 @@ locals {
       disk_size = 100
     }
   }
-  
+
   cloud_init_config = {
     for vm_id, vm in local.vms : vm_id => templatefile(
       "${path.module}/cloud-init/debian.yaml.tftpl",

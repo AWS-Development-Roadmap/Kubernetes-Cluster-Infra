@@ -57,10 +57,6 @@ resource "proxmox_virtual_environment_vm" "this" {
     enabled = true
   }
 
-  agent {
-    enabled = true
-  }
-
   serial_device {}
 
   vga {
