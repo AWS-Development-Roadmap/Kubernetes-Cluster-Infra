@@ -17,6 +17,15 @@ jobs:
       - name: Checkout
         id: checkout
         uses: actions/checkout@v4
+      - name: Configure Proxmox SSH Key
+        id: configure_proxmox_ssh_key
+        env:
+          PROXMOX_SSH_PRIVATE_KEY: ${{ secrets.PROXMOX_SSH_PRIVATE_KEY }}
+        run: |-
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s' "$PROXMOX_SSH_PRIVATE_KEY" > ~/.ssh/proxmox_terraform
+          chmod 600 ~/.ssh/proxmox_terraform
       - name: Terraform Init
         id: terraform_init
         run: terraform init -input=false -no-color

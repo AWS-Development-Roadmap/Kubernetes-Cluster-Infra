@@ -38,6 +38,21 @@ const terraformEnvironment = {
   AWS_SECRET_ACCESS_KEY: "${{ secrets.RUSTFS_SECRET_KEY }}",
 };
 
+const configureSshKeySteps = [
+  {
+    name: "Configure Proxmox SSH Key",
+    env: {
+      PROXMOX_SSH_PRIVATE_KEY: "${{ secrets.PROXMOX_SSH_PRIVATE_KEY }}",
+    },
+    run: [
+      "mkdir -p ~/.ssh",
+      "chmod 700 ~/.ssh",
+      "printf '%s' \"$PROXMOX_SSH_PRIVATE_KEY\" > ~/.ssh/proxmox_terraform",
+      "chmod 600 ~/.ssh/proxmox_terraform",
+    ].join("\n"),
+  },
+];
+
 /**
  * Terraform Plan
  */
@@ -65,6 +80,7 @@ planWorkflow?.addJob("plan", {
       name: "Checkout",
       uses: "actions/checkout@v4",
     },
+    ...configureSshKeySteps,
     {
       name: "Terraform Init",
       run: "terraform init -input=false -no-color",
@@ -130,6 +146,7 @@ applyWorkflow?.addJob("plan", {
       name: "Checkout",
       uses: "actions/checkout@v4",
     },
+    ...configureSshKeySteps,
     {
       name: "Terraform Init",
       run: "terraform init -input=false -no-color",
@@ -188,6 +205,7 @@ applyWorkflow?.addJob("apply", {
       name: "Checkout",
       uses: "actions/checkout@v4",
     },
+    ...configureSshKeySteps,
     {
       name: "Download Terraform Plan",
       uses: "actions/download-artifact@v4",
@@ -230,6 +248,7 @@ destroyWorkflow?.addJob("destroy", {
       name: "Checkout",
       uses: "actions/checkout@v4",
     },
+    ...configureSshKeySteps,
     {
       name: "Terraform Init",
       run: "terraform init -input=false -no-color",
