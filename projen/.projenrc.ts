@@ -226,6 +226,7 @@ applyWorkflow?.addJob("apply", {
     },
     {
       name: "Run Ansible Configuration",
+      workingDirectory: "ansible",
       run: [
         "ansible-playbook",
         "-i ansible/inventory/hosts.ini",

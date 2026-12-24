@@ -94,3 +94,4 @@ jobs:
       - name: Run Ansible Configuration
         id: run_ansible_configuration
         run: ansible-playbook -i ansible/inventory/hosts.ini ansible/playbook/site.yml
+        working-directory: ansible
