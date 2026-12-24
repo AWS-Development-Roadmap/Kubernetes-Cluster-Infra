@@ -221,12 +221,12 @@ applyWorkflow?.addJob("apply", {
       run: "terraform init -input=false -no-color",
     },
     {
-      name: "Terraform Apply",
-      run: "terraform apply -input=false -no-color -auto-approve tfplan",
+      name: "Configure SSH known hosts",
+      run: "mkdir -p ~/.ssh && chmod 700 ~/.ssh && ssh-keyscan -H 192.168.0.20 192.168.0.150 >> ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts",
     },
     {
-      name: "Configure SSH known hosts",
-      run: "mkdir -p ~/.ssh && chmod 700 ~/.ssh && ssh-keyscan -H $(awk '!/^\\[/ && NF && $1 !~ /^#/ {print $1}' ansible/inventory/hosts.ini) >> ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts",
+      name: "Terraform Apply",
+      run: "terraform apply -input=false -no-color -auto-approve tfplan",
     },
     {
       name: "Run Ansible",

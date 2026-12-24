@@ -88,12 +88,12 @@ jobs:
       - name: Terraform Init
         id: terraform_init
         run: terraform init -input=false -no-color
+      - name: Configure SSH known hosts
+        id: configure_ssh_known_hosts
+        run: mkdir -p ~/.ssh && chmod 700 ~/.ssh && ssh-keyscan -H 192.168.0.20 192.168.0.150 >> ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
       - name: Terraform Apply
         id: terraform_apply
         run: terraform apply -input=false -no-color -auto-approve tfplan
-      - name: Configure SSH known hosts
-        id: configure_ssh_known_hosts
-        run: mkdir -p ~/.ssh && chmod 700 ~/.ssh && ssh-keyscan -H $(awk '!/^\[/ && NF && $1 !~ /^#/ {print $1}' ansible/inventory/hosts.ini) >> ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
       - name: Run Ansible
         id: run_ansible
         run: ansible-playbook -i inventory/hosts.ini playbook/site.yml
