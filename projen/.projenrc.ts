@@ -56,6 +56,13 @@ const configureSshKeySteps = [
   },
 ];
 
+const configureProxmoxKnownHostsSteps = [
+  {
+    name: "Configure Proxmox SSH known host",
+    run: "mkdir -p ~/.ssh && ssh-keyscan 192.168.0.20 >> ~/.ssh/known_hosts",
+  },
+];
+
 /**
  * Terraform Plan
  */
@@ -84,6 +91,7 @@ planWorkflow?.addJob("plan", {
       uses: "actions/checkout@v4",
     },
     ...configureSshKeySteps,
+    ...configureProxmoxKnownHostsSteps,
     {
       name: "Terraform Init",
       run: "terraform init -input=false -no-color",
@@ -150,6 +158,7 @@ applyWorkflow?.addJob("plan", {
       uses: "actions/checkout@v4",
     },
     ...configureSshKeySteps,
+    ...configureProxmoxKnownHostsSteps,
     {
       name: "Terraform Init",
       run: "terraform init -input=false -no-color",
@@ -209,6 +218,7 @@ applyWorkflow?.addJob("apply", {
       uses: "actions/checkout@v4",
     },
     ...configureSshKeySteps,
+    ...configureProxmoxKnownHostsSteps,
     {
       name: "Download Terraform Plan",
       uses: "actions/download-artifact@v4",
@@ -261,6 +271,7 @@ destroyWorkflow?.addJob("destroy", {
       uses: "actions/checkout@v4",
     },
     ...configureSshKeySteps,
+    ...configureProxmoxKnownHostsSteps,
     {
       name: "Terraform Init",
       run: "terraform init -input=false -no-color",

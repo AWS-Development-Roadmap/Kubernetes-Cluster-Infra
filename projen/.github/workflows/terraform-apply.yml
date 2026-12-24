@@ -28,6 +28,9 @@ jobs:
           ssh-keygen -y -f ~/.ssh/proxmox_terraform > ~/.ssh/proxmox_terraform.pub
           chmod 644 ~/.ssh/proxmox_terraform.pub
           echo 'SSH keys configured successfully'
+      - name: Configure Proxmox SSH known host
+        id: configure_proxmox_ssh_known_host
+        run: mkdir -p ~/.ssh && ssh-keyscan 192.168.0.20 >> ~/.ssh/known_hosts
       - name: Terraform Init
         id: terraform_init
         run: terraform init -input=false -no-color
@@ -80,6 +83,9 @@ jobs:
           ssh-keygen -y -f ~/.ssh/proxmox_terraform > ~/.ssh/proxmox_terraform.pub
           chmod 644 ~/.ssh/proxmox_terraform.pub
           echo 'SSH keys configured successfully'
+      - name: Configure Proxmox SSH known host
+        id: configure_proxmox_ssh_known_host
+        run: mkdir -p ~/.ssh && ssh-keyscan 192.168.0.20 >> ~/.ssh/known_hosts
       - name: Download Terraform Plan
         id: download_terraform_plan
         uses: actions/download-artifact@v4
