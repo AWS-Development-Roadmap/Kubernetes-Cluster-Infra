@@ -59,7 +59,7 @@ const configureSshKeySteps = [
 const configureProxmoxKnownHostsSteps = [
   {
     name: "Configure Proxmox SSH known host",
-    run: 'mkdir -p "$HOME/.ssh" && ssh-keyscan 192.168.0.20 >> "$HOME/.ssh/known_hosts"',
+    run: 'mkdir -p "$HOME/.ssh" && ssh-keyscan 192.168.0.200 >> "$HOME/.ssh/known_hosts"',
   },
 ];
 
