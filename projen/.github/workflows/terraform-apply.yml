@@ -67,10 +67,3 @@ jobs:
       - name: Terraform Apply
         id: terraform_apply
         run: terraform apply -input=false -no-color -auto-approve tfplan
-      - name: Upload Talos Config to RustFS
-        id: upload_talos_config_to_rustfs
-        run: |-
-          aws s3 cp \
-            talos/talosconfig \
-            s3://talos-config/serverden/talosconfig \
-            --endpoint-url http://192.168.0.61:9100

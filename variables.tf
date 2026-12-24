@@ -32,11 +32,6 @@ variable "cluster_endpoint" {
   default = "https://192.168.0.117:6443"
 }
 
-variable "talos_version" {
-  type    = string
-  default = "v1.14.0"
-}
-
 variable "control_plane_ip" {
   type    = string
   default = "192.168.0.117"
