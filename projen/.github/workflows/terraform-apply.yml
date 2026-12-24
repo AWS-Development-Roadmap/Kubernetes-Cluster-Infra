@@ -91,3 +91,6 @@ jobs:
       - name: Terraform Apply
         id: terraform_apply
         run: terraform apply -input=false -no-color -auto-approve tfplan
+      - name: Run Ansible Configuration
+        id: run_ansible_configuration
+        run: ansible-playbook -i ansible/inventory/hosts.ini ansible/playbook/site.yml
