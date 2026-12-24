@@ -226,7 +226,7 @@ applyWorkflow?.addJob("apply", {
     },
     {
       name: "Configure SSH known hosts",
-      run: "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cp inventory/known_hosts ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts",
+      run: "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cp ansible/inventory/known_hosts ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts",
     },
     {
       name: "Run Ansible",
