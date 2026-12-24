@@ -82,6 +82,10 @@ jobs:
       - name: Terraform Init
         id: terraform_init
         run: terraform init -input=false -no-color
+      - name: Validate SSH Private Key
+        run: |
+          ssh-keygen -y -f ~/.ssh/proxmox_terraform > /dev/null
+          echo "Private key format is valid"
       - name: Terraform Apply
         id: terraform_apply
         run: terraform apply -input=false -no-color -auto-approve tfplan
