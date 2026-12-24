@@ -232,7 +232,7 @@ applyWorkflow?.addJob("apply", {
     },
     {
       name: "Configure SSH known hosts",
-      run: 'mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh" && : > "$HOME/.ssh/known_hosts" && ssh-keyscan -H 192.168.0.20 192.168.0.150 >> "$HOME/.ssh/known_hosts" && chmod 600 "$HOME/.ssh/known_hosts"',
+      run: 'mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh" && : > "$HOME/.ssh/known_hosts" && ssh-keyscan -H 192.168.0.200 192.168.0.150 >> "$HOME/.ssh/known_hosts" && chmod 600 "$HOME/.ssh/known_hosts"',
     },
     {
       name: "Terraform Apply",
