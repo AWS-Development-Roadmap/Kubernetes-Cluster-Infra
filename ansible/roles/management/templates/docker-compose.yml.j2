@@ -58,8 +58,9 @@ services:
       - "{{ management_root }}/semaphore:/var/lib/semaphore"
     environment:
       SEMAPHORE_DB_DIALECT: sqlite
+      SEMAPHORE_DB_PATH: /var/lib/semaphore
       SEMAPHORE_ADMIN: admin
-      SEMAPHORE_ADMIN_PASSWORD: CHANGE_ME
+      SEMAPHORE_ADMIN_PASSWORD: "pass"
       SEMAPHORE_ADMIN_NAME: Administrator
       SEMAPHORE_ADMIN_EMAIL: admin@example.local
     restart: unless-stopped
