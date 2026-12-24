@@ -225,8 +225,8 @@ applyWorkflow?.addJob("apply", {
       run: "terraform apply -input=false -no-color -auto-approve tfplan",
     },
     {
-      name: "Add SSH hosts to known_hosts",
-      run: "mkdir -p ~/.ssh && ssh-keyscan -H $(cat inventory/ssh_hosts.txt) >> ~/.ssh/known_hosts",
+      name: "Configure SSH known hosts",
+      run: "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cp inventory/known_hosts ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts",
     },
     {
       name: "Run Ansible",
