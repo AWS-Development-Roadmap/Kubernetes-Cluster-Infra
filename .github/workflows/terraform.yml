@@ -25,25 +25,13 @@ jobs:
         env:
           PROXMOX_SSH_PRIVATE_KEY_B64: ${{ secrets.PROXMOX_SSH_PRIVATE_KEY_B64 }}
         run: |-
-          set -euo pipefail
-          mkdir -p "$HOME/.ssh"
-          chmod 700 "$HOME/.ssh"
-          printf "%s" "$PROXMOX_SSH_PRIVATE_KEY_B64" | base64 --decode > "$HOME/.ssh/proxmox_terraform"
-          chmod 600 "$HOME/.ssh/proxmox_terraform"
-          ssh-keygen -y -f "$HOME/.ssh/proxmox_terraform" > "$HOME/.ssh/proxmox_terraform.pub"
-          chmod 644 "$HOME/.ssh/proxmox_terraform.pub"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s' "$PROXMOX_SSH_PRIVATE_KEY_B64" | base64 --decode > ~/.ssh/proxmox_terraform
+          chmod 600 ~/.ssh/proxmox_terraform
+          ssh-keygen -y -f ~/.ssh/proxmox_terraform > ~/.ssh/proxmox_terraform.pub
+          chmod 644 ~/.ssh/proxmox_terraform.pub
           echo 'SSH keys configured successfully'
-      - name: Configure Proxmox SSH known host
-        id: configure_proxmox_ssh_known_host
-        run: |-
-          set -euo pipefail
-          mkdir -p "$HOME/.ssh"
-          chmod 700 "$HOME/.ssh"
-          : > "$HOME/.ssh/known_hosts"
-          ssh-keyscan -T 10 -H 192.168.0.20 > "$HOME/.ssh/known_hosts"
-          test -s "$HOME/.ssh/known_hosts"
-          chmod 600 "$HOME/.ssh/known_hosts"
-          echo 'Proxmox SSH host key configured'
       - name: Terraform Init
         id: terraform_init
         run: terraform init -input=false -no-color
