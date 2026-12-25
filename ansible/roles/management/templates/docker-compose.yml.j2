@@ -6,6 +6,8 @@ services:
       - "{{ management_services.homepage.port }}:3000"
     environment:
       HOMEPAGE_ALLOWED_HOSTS: "192.168.0.150:3000"
+      HOMEPAGE_VAR_PROXMOX_TOKEN_ID: "{{ homepage_proxmox_token_id }}"
+      HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET: "{{ homepage_proxmox_token_secret }}"
     volumes:
       - "{{ management_root }}/homepage:/app/config"
       - /var/run/docker.sock:/var/run/docker.sock:ro

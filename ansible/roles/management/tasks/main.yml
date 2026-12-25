@@ -45,6 +45,30 @@
     mode: "0644"
   notify: Restart management stack
 
+- name: Deploy Homepage settings
+  ansible.builtin.template:
+    src: settings.yaml.j2
+    dest: "{{ management_root }}/homepage/settings.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Deploy Homepage widgets
+  ansible.builtin.template:
+    src: widgets.yaml.j2
+    dest: "{{ management_root }}/homepage/widgets.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Deploy Homepage services
+  ansible.builtin.template:
+    src: services.yaml.j2
+    dest: "{{ management_root }}/homepage/services.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Start management services
   community.docker.docker_compose_v2:
     project_src: "{{ management_root }}"
