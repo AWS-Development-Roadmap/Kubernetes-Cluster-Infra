@@ -167,15 +167,15 @@ def get_vm_icon(name):
 
     # Fall back to operating system icons
     if "ubuntu" in name:
-        return "ubuntu.png"
+        return "ubuntu-linux.png"
 
     elif "debian" in name:
-        return "debian.png"
+        return "debian-linux.png"
 
     elif "windows" in name:
-        return "windows.png"
+        return "windows-11.png"
 
-    return "server.png"
+    return "linux.png"
 
 
 
