@@ -91,7 +91,10 @@ def discover_vms(session):
         response.raise_for_status()
 
         for vm in response.json()["data"]:
-
+            # Skip Proxmox templates
+            if vm.get("template", 0) == 1:
+                continue
+            
             discovered.append({
                 "name": vm.get("name") or f"VM {vm['vmid']}",
                 "vmid": vm["vmid"],
