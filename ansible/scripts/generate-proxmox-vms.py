@@ -227,7 +227,9 @@ def generate_yaml(vms):
 
     # Indent generated entries under Infrastructure
     return "".join(
-        "    " + line if line.strip() else line
+        line if not line.strip() else (
+            "    " + line if not line.startswith("    ") else line
+        )
         for line in generated.splitlines(keepends=True)
     )
 
