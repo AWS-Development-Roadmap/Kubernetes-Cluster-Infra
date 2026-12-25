@@ -102,5 +102,13 @@ jobs:
         run: terraform apply -input=false -no-color -auto-approve tfplan
       - name: Run Ansible
         id: run_ansible
-        run: ansible-playbook -i inventory/hosts.ini playbook/site.yml
+        env:
+          ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+        run: |-
+          set -e
+          VAULT_PASSWORD_FILE=$(mktemp)
+          trap 'rm -f "$VAULT_PASSWORD_FILE"' EXIT
+          chmod 600 "$VAULT_PASSWORD_FILE"
+          printf '%s' "$ANSIBLE_VAULT_PASSWORD" > "$VAULT_PASSWORD_FILE"
+          ansible-playbook -i inventory/hosts.ini playbook/site.yml --vault-password-file "$VAULT_PASSWORD_FILE"
         working-directory: ansible
