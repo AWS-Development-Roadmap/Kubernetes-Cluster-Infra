@@ -225,7 +225,10 @@ def generate_yaml(vms):
         default_flow_style=False,
     )
 
-    return generated
+    return "".join(
+        "    " + line if line.strip() else line
+        for line in generated.splitlines(keepends=True)
+    )
 
 
 # --------------------------------------------------
