@@ -1,0 +1,22 @@
+
+
+- Infrastructure:
+    - Proxmox:
+        icon: proxmox.png
+        href: https://192.168.0.200:8006
+        description: Proxmox virtualization management
+        widget:
+          type: proxmox
+          url: https://192.168.0.200:8006
+          username: "{{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}' }}"
+          password: "{{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}' }}"
+          node: pve
+          fields:
+            - vms
+            - lxc
+
+- Storage:
+    - Proxmox Storage:
+        icon: mdi-harddisk
+        href: https://192.168.0.200:8006
+        description: VM and LXC storage management

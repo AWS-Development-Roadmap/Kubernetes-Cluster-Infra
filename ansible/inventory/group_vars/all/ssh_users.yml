@@ -3,3 +3,5 @@ ssh_access_user: nurhaque
 ssh_authorized_keys:
   - name: windows-desktop
     key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIOvZCBEI6Yh5esGYEI1zjzud9dngF0C9PNF2WiSxb+n nurha@NurHaque"
+  - name: Mac Laptop
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEksLANITA9OKW5TQLLNcWxIykKzNTuFyqKWwUeozijT nurhaque@Nurs-Laptop.local"
