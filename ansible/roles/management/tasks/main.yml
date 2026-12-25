@@ -73,3 +73,11 @@
   community.docker.docker_compose_v2:
     project_src: "{{ management_root }}"
     state: present
+
+- name: Deploy Homepage Proxmox configuration
+  ansible.builtin.template:
+    src: proxmox.yaml.j2
+    dest: "{{ management_root }}/homepage/proxmox.yaml"
+    owner: root
+    group: root
+    mode: "0644"
