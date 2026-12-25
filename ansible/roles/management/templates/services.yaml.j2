@@ -15,9 +15,7 @@
             - resources.cpu
             - resources.mem
 
-{% filter indent(4, true) %}
 {% include 'files/proxmox-vms.yaml.j2' %}
-{% endfilter %}
 
 - Storage:
     - Proxmox Storage:
