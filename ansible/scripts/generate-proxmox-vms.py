@@ -225,13 +225,7 @@ def generate_yaml(vms):
         default_flow_style=False,
     )
 
-    # Indent generated entries under Infrastructure
-    return "".join(
-        line if not line.strip() else (
-            "    " + line if not line.startswith("    ") else line
-        )
-        for line in generated.splitlines(keepends=True)
-    )
+    return generated
 
 
 # --------------------------------------------------
