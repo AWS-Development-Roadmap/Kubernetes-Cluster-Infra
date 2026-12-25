@@ -19,6 +19,9 @@
   hosts: management
   become: true
 
+  vars_files:
+    - ../inventory/group_vars/all/homepage-vault.yml
+
   roles:
     - docker
     - management
