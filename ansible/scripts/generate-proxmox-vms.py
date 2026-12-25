@@ -306,7 +306,7 @@ def generate_beszel_yaml():
     return "".join(
         "    " + line if line.strip() else line
         for line in generated.splitlines(keepends=True)
-    )
+    ) + "\n"
 
 
 # --------------------------------------------------
