@@ -1,0 +1,14 @@
+---
+- name: Maintain homelab servers
+  hosts: debian_servers
+  become: true
+
+  pre_tasks:
+    - name: Wait for server SSH connection
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+        connect_timeout: 10
+        sleep: 5
+
+  roles:
+    - common
