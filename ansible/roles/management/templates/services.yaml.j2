@@ -1,3 +1,40 @@
+
+- Docker:
+    - Nextcloud:
+        icon: nextcloud.png
+        href: https://nextcloud.serverden.online/index.php/login
+        description: Personal cloud and file storage
+
+    - Semaphore:
+        icon: ansible.png
+        href: http://192.168.0.150:3002
+        description: Ansible automation
+
+    - Uptime Kuma:
+        icon: uptime-kuma.png
+        href: http://192.168.0.150:3001
+        description: Service monitoring
+
+    - Portainer:
+        icon: portainer.png
+        href: http://192.168.0.150:9000
+        description: Docker container management
+
+- Networking:
+    - UniFi Network:
+        icon: unifi.png
+        href: https://192.168.0.1
+        description: UniFi Cloud Gateway Fiber
+        widget:
+          type: unifi
+          url: https://192.168.0.1
+          key: "{{ '{{HOMEPAGE_VAR_UNIFI_API_KEY}}' }}"
+          fields:
+            - uptime
+            - wan
+            - lan_users
+            - wlan_users
+
 - Infrastructure:
     - Proxmox:
         icon: proxmox.png
@@ -17,8 +54,48 @@
 
 {% include 'files/proxmox-vms.yaml.j2' %}
 
+- Monitoring:
+{% include 'files/beszel-systems.yaml.j2' %}
+    - Beszel:
+        icon: beszel.png
+        href: https://beszel.serverden.online/
+        description: Server and VM monitoring
+        widget:
+          type: beszel
+          url: https://beszel.serverden.online
+          username: "{{ '{{HOMEPAGE_VAR_BESZEL_USERNAME}}' }}"
+          password: "{{ '{{HOMEPAGE_VAR_BESZEL_PASSWORD}}' }}"
+          version: 2
+
 - Storage:
     - Proxmox Storage:
         icon: mdi-harddisk
         href: https://192.168.0.200:8006
         description: VM and LXC storage management
+
+
+- Useful Links:
+    - Deep Work Music:
+        icon: youtube.png
+        href: https://www.youtube.com/watch?v=wBgVMR8ATHU&list=RDwBgVMR8ATHU&start_radio=1
+        description: Focus music on YouTube
+
+    - GitHub:
+        icon: github.png
+        href: https://github.com/AWS-Development-Roadmap/Kubernetes-Cluster-Infra
+        description: Homelab infrastructure repository
+
+    - Georgia Tech Canvas:
+        icon: graduation-cap.png
+        href: https://canvas.gatech.edu/
+        description: Courses and assignments
+
+    - Oscar:
+        icon: graduation-cap.png
+        href: https://oscar.gatech.edu/
+        description: Student registration and academic records
+
+    - Dell PowerEdge Dashboard:
+        icon: dell.png
+        href: https://192.168.0.223/login.html
+        description: Dell server management

@@ -8,6 +8,9 @@ services:
       HOMEPAGE_ALLOWED_HOSTS: "192.168.0.150:3000"
       HOMEPAGE_VAR_PROXMOX_TOKEN_ID: "{{ homepage_proxmox_token_id }}"
       HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET: "{{ homepage_proxmox_token_secret }}"
+      HOMEPAGE_VAR_UNIFI_API_KEY: "{{ homepage_unifi_api_key }}"
+      HOMEPAGE_VAR_BESZEL_USERNAME: "{{ homepage_beszel_username }}"
+      HOMEPAGE_VAR_BESZEL_PASSWORD: "{{ homepage_beszel_password }}"
     volumes:
       - "{{ management_root }}/homepage:/app/config"
       - /var/run/docker.sock:/var/run/docker.sock:ro

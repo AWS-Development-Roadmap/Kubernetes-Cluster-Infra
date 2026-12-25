@@ -21,16 +21,47 @@ PROXMOX_URL = os.getenv(
 PROXMOX_TOKEN_ID = os.getenv("PROXMOX_TOKEN_ID")
 PROXMOX_TOKEN_SECRET = os.getenv("PROXMOX_TOKEN_SECRET")
 
-OUTPUT_FILE = (
+HOMEPAGE_URL = "https://192.168.0.200:8006"
+
+BESZEL_URL = os.getenv(
+    "BESZEL_URL",
+    "https://beszel.serverden.online"
+)
+
+# Output directory
+OUTPUT_DIR = (
     Path(__file__).resolve().parent.parent
     / "roles"
     / "management"
     / "templates"
     / "files"
-    / "proxmox-vms.yaml.j2"
 )
 
-HOMEPAGE_URL = "https://192.168.0.200:8006"
+PROXMOX_OUTPUT_FILE = OUTPUT_DIR / "proxmox-vms.yaml.j2"
+BESZEL_OUTPUT_FILE = OUTPUT_DIR / "beszel-systems.yaml.j2"
+
+# --------------------------------------------------
+# Beszel Systems
+# --------------------------------------------------
+
+BESZEL_SYSTEMS = [
+    {"name": "Immich", "icon": "immich.png"},
+    {"name": "Jellyfin", "icon": "jellyfin.png"},
+    {"name": "Mattermost", "icon": "mattermost.png"},
+    {"name": "Media Automation", "icon": "mdi-server"},
+    {"name": "N8N", "icon": "n8n.png"},
+    {"name": "Nextcloud", "icon": "nextcloud.png"},
+    {"name": "Ollama", "icon": "ollama.png"},
+    {"name": "Proxmox", "icon": "proxmox.png"},
+    {"name": "Vaultwarden", "icon": "vaultwarden.png"},
+]
+
+BESZEL_FIELDS = [
+    "cpu",
+    "memory",
+    "disk",
+    "network",
+]
 
 # --------------------------------------------------
 # Proxmox API
@@ -91,10 +122,11 @@ def discover_vms(session):
         response.raise_for_status()
 
         for vm in response.json()["data"]:
+
             # Skip Proxmox templates
             if vm.get("template", 0) == 1:
                 continue
-            
+
             discovered.append({
                 "name": vm.get("name") or f"VM {vm['vmid']}",
                 "vmid": vm["vmid"],
@@ -137,12 +169,10 @@ def discover_vms(session):
 # Homepage Icon Selection
 # --------------------------------------------------
 
-
 def get_vm_icon(name):
 
     name = name.lower().replace("_", "-")
 
-    # Application / service icons
     service_icons = {
         "nextcloud": "nextcloud",
         "vaultwarden": "vaultwarden",
@@ -159,12 +189,10 @@ def get_vm_icon(name):
         "home-assistant": "home-assistant",
     }
 
-    # Match service names first
     for service, icon in service_icons.items():
         if service in name:
             return f"{icon}.png"
 
-    # Fall back to operating system icons
     if "ubuntu" in name:
         return "ubuntu-linux.png"
 
@@ -177,13 +205,11 @@ def get_vm_icon(name):
     return "linux.png"
 
 
-
 # --------------------------------------------------
-# Homepage YAML Generation
+# Proxmox YAML Generation
 # --------------------------------------------------
 
-
-def generate_yaml(vms):
+def generate_proxmox_yaml(vms):
 
     entries = []
 
@@ -227,6 +253,81 @@ def generate_yaml(vms):
     )
 
 
+# --------------------------------------------------
+# Beszel YAML Generation
+# --------------------------------------------------
+
+def generate_beszel_yaml():
+
+    entries = []
+
+    for system in BESZEL_SYSTEMS:
+
+        name = system["name"]
+
+        entries.append({
+            name: {
+                "icon": system["icon"],
+                "href": f"{BESZEL_URL}/",
+                "description": "Beszel system monitoring",
+
+                "widget": {
+                    "type": "beszel",
+                    "url": BESZEL_URL,
+
+                    "username": (
+                        "{{ '{{HOMEPAGE_VAR_BESZEL_USERNAME}}' }}"
+                    ),
+
+                    "password": (
+                        "{{ '{{HOMEPAGE_VAR_BESZEL_PASSWORD}}' }}"
+                    ),
+
+                    "systemId": name,
+                    "version": 2,
+                    "fields": BESZEL_FIELDS,
+                }
+            }
+        })
+
+    generated = yaml.safe_dump(
+        entries,
+        sort_keys=False,
+        allow_unicode=True,
+        default_flow_style=False,
+    )
+
+    return "".join(
+        "    " + line if line.strip() else line
+        for line in generated.splitlines(keepends=True)
+    )
+
+
+# --------------------------------------------------
+# File Writing
+# --------------------------------------------------
+
+def write_if_changed(output_file, generated):
+
+    current = (
+        output_file.read_text()
+        if output_file.exists()
+        else None
+    )
+
+    if current == generated:
+        print(f"No changes detected: {output_file.name}")
+        return
+
+    output_file.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    output_file.write_text(generated)
+
+    print(f"Updated: {output_file}")
+
 
 # --------------------------------------------------
 # Main
@@ -252,29 +353,27 @@ def main():
 
     print(f"Found {qemu_count} QEMU VMs.")
     print(f"Found {lxc_count} LXC containers.")
-    print(f"Total guests: {len(guests)}")
+    print(f"Total Proxmox guests: {len(guests)}")
 
-    generated = generate_yaml(guests)
+    # Generate Proxmox cards
+    proxmox_yaml = generate_proxmox_yaml(guests)
 
-    OUTPUT_FILE.parent.mkdir(
-        parents=True,
-        exist_ok=True
+    write_if_changed(
+        PROXMOX_OUTPUT_FILE,
+        proxmox_yaml
     )
 
-    current = (
-        OUTPUT_FILE.read_text()
-        if OUTPUT_FILE.exists()
-        else None
+    # Generate Beszel cards
+    print(f"Generating {len(BESZEL_SYSTEMS)} Beszel cards...")
+
+    beszel_yaml = generate_beszel_yaml()
+
+    write_if_changed(
+        BESZEL_OUTPUT_FILE,
+        beszel_yaml
     )
 
-    if current == generated:
-
-        print("No changes detected.")
-        return
-
-    OUTPUT_FILE.write_text(generated)
-
-    print(f"Updated: {OUTPUT_FILE}")
+    print("Homepage configuration generation complete.")
 
 
 if __name__ == "__main__":
