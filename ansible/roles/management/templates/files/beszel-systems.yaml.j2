@@ -5,11 +5,11 @@
         widget:
           type: beszel
           url: https://beszel.serverden.online
-          username: '{{ ''{{HOMEPAGE_VAR_BESZEL_USERNAME}}'' }}'
-          password: '{{ ''{{HOMEPAGE_VAR_BESZEL_PASSWORD}}'' }}'
+          username: '{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'
+          password: '{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'
           systemId: Immich
           version: 2
-          fields: &id001
+          fields:
           - cpu
           - memory
           - disk
@@ -21,11 +21,15 @@
         widget:
           type: beszel
           url: https://beszel.serverden.online
-          username: '{{ ''{{HOMEPAGE_VAR_BESZEL_USERNAME}}'' }}'
-          password: '{{ ''{{HOMEPAGE_VAR_BESZEL_PASSWORD}}'' }}'
+          username: '{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'
+          password: '{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'
           systemId: Jellyfin
           version: 2
-          fields: *id001
+          fields:
+          - cpu
+          - memory
+          - disk
+          - network
     - Mattermost:
         icon: mattermost.png
         href: https://beszel.serverden.online/
@@ -33,11 +37,15 @@
         widget:
           type: beszel
           url: https://beszel.serverden.online
-          username: '{{ ''{{HOMEPAGE_VAR_BESZEL_USERNAME}}'' }}'
-          password: '{{ ''{{HOMEPAGE_VAR_BESZEL_PASSWORD}}'' }}'
+          username: '{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'
+          password: '{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'
           systemId: Mattermost
           version: 2
-          fields: *id001
+          fields:
+          - cpu
+          - memory
+          - disk
+          - network
     - Media Automation:
         icon: mdi-server
         href: https://beszel.serverden.online/
@@ -45,11 +53,15 @@
         widget:
           type: beszel
           url: https://beszel.serverden.online
-          username: '{{ ''{{HOMEPAGE_VAR_BESZEL_USERNAME}}'' }}'
-          password: '{{ ''{{HOMEPAGE_VAR_BESZEL_PASSWORD}}'' }}'
+          username: '{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'
+          password: '{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'
           systemId: Media Automation
           version: 2
-          fields: *id001
+          fields:
+          - cpu
+          - memory
+          - disk
+          - network
     - N8N:
         icon: n8n.png
         href: https://beszel.serverden.online/
@@ -57,11 +69,15 @@
         widget:
           type: beszel
           url: https://beszel.serverden.online
-          username: '{{ ''{{HOMEPAGE_VAR_BESZEL_USERNAME}}'' }}'
-          password: '{{ ''{{HOMEPAGE_VAR_BESZEL_PASSWORD}}'' }}'
+          username: '{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'
+          password: '{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'
           systemId: N8N
           version: 2
-          fields: *id001
+          fields:
+          - cpu
+          - memory
+          - disk
+          - network
     - Nextcloud:
         icon: nextcloud.png
         href: https://beszel.serverden.online/
@@ -69,11 +85,15 @@
         widget:
           type: beszel
           url: https://beszel.serverden.online
-          username: '{{ ''{{HOMEPAGE_VAR_BESZEL_USERNAME}}'' }}'
-          password: '{{ ''{{HOMEPAGE_VAR_BESZEL_PASSWORD}}'' }}'
+          username: '{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'
+          password: '{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'
           systemId: Nextcloud
           version: 2
-          fields: *id001
+          fields:
+          - cpu
+          - memory
+          - disk
+          - network
     - Ollama:
         icon: ollama.png
         href: https://beszel.serverden.online/
@@ -81,11 +101,15 @@
         widget:
           type: beszel
           url: https://beszel.serverden.online
-          username: '{{ ''{{HOMEPAGE_VAR_BESZEL_USERNAME}}'' }}'
-          password: '{{ ''{{HOMEPAGE_VAR_BESZEL_PASSWORD}}'' }}'
+          username: '{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'
+          password: '{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'
           systemId: Ollama
           version: 2
-          fields: *id001
+          fields:
+          - cpu
+          - memory
+          - disk
+          - network
     - Proxmox:
         icon: proxmox.png
         href: https://beszel.serverden.online/
@@ -93,11 +117,15 @@
         widget:
           type: beszel
           url: https://beszel.serverden.online
-          username: '{{ ''{{HOMEPAGE_VAR_BESZEL_USERNAME}}'' }}'
-          password: '{{ ''{{HOMEPAGE_VAR_BESZEL_PASSWORD}}'' }}'
+          username: '{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'
+          password: '{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'
           systemId: Proxmox
           version: 2
-          fields: *id001
+          fields:
+          - cpu
+          - memory
+          - disk
+          - network
     - Vaultwarden:
         icon: vaultwarden.png
         href: https://beszel.serverden.online/
@@ -105,8 +133,12 @@
         widget:
           type: beszel
           url: https://beszel.serverden.online
-          username: '{{ ''{{HOMEPAGE_VAR_BESZEL_USERNAME}}'' }}'
-          password: '{{ ''{{HOMEPAGE_VAR_BESZEL_PASSWORD}}'' }}'
+          username: '{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'
+          password: '{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'
           systemId: Vaultwarden
           version: 2
-          fields: *id001
+          fields:
+          - cpu
+          - memory
+          - disk
+          - network

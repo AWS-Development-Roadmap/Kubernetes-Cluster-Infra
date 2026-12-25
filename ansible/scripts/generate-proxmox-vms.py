@@ -257,6 +257,7 @@ def generate_proxmox_yaml(vms):
 # Beszel YAML Generation
 # --------------------------------------------------
 
+
 def generate_beszel_yaml():
 
     entries = []
@@ -275,12 +276,12 @@ def generate_beszel_yaml():
                     "type": "beszel",
                     "url": BESZEL_URL,
 
-                   "username": "{{ '{{HOMEPAGE_VAR_BESZEL_USERNAME}}' }}",
-                   "password": "{{ '{{HOMEPAGE_VAR_BESZEL_PASSWORD}}' }}",
+                    "username": "__BESZEL_USERNAME__",
+                    "password": "__BESZEL_PASSWORD__",
 
                     "systemId": name,
                     "version": 2,
-                    "fields": BESZEL_FIELDS,
+                    "fields": list(BESZEL_FIELDS),
                 }
             }
         })
@@ -290,6 +291,16 @@ def generate_beszel_yaml():
         sort_keys=False,
         allow_unicode=True,
         default_flow_style=False,
+    )
+
+    generated = generated.replace(
+        "__BESZEL_USERNAME__",
+        "'{% raw %}{{HOMEPAGE_VAR_BESZEL_USERNAME}}{% endraw %}'"
+    )
+
+    generated = generated.replace(
+        "__BESZEL_PASSWORD__",
+        "'{% raw %}{{HOMEPAGE_VAR_BESZEL_PASSWORD}}{% endraw %}'"
     )
 
     return "".join(
