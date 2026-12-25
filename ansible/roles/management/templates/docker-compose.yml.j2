@@ -91,3 +91,13 @@ services:
       - homepage.href=http://192.168.0.150:3002
       - homepage.description=Ansible automation
     restart: unless-stopped
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:latest
+    container_name: homarr
+    ports:
+      - "{{ management_services.homarr.port }}:7575"
+    environment:
+      SECRET_ENCRYPTION_KEY: "{{ homarr_secret_encryption_key }}"
+    volumes:
+      - "{{ management_root }}/homarr:/appdata"
+    restart: unless-stopped

@@ -19,6 +19,7 @@
     - portainer
     - uptime-kuma
     - netdata
+    - homarr
 
 - name: Create Semaphore data directory
   ansible.builtin.file:

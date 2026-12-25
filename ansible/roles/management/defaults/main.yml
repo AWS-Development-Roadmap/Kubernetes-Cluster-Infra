@@ -12,5 +12,7 @@ management_services:
     port: 19999
   semaphore:
     port: 3002
+  homarr:
+    port: 7575
 
 management_timezone: America/New_York
