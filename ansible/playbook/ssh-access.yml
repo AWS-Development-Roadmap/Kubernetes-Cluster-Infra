@@ -3,5 +3,8 @@
   hosts: debian_servers
   become: true
 
+  vars_files:
+    - ../inventory/group_vars/all/ssh_users.yml
+
   roles:
     - ssh_access
