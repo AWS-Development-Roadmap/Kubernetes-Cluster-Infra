@@ -1,6 +1,6 @@
 ---
 - name: Configure SSH access across homelab
-  hosts: ssh_managed
+  hosts: debian_servers
   become: true
 
   roles:
