@@ -74,6 +74,7 @@ services:
       - "{{ management_services.semaphore.port }}:3000"
     volumes:
       - "{{ management_root }}/semaphore:/var/lib/semaphore"
+      - "{{ management_root }}/semaphore-config/config.json:/etc/semaphore/config.json:ro"
     environment:
       SEMAPHORE_DB_DIALECT: sqlite
       SEMAPHORE_DB_PATH: /var/lib/semaphore
