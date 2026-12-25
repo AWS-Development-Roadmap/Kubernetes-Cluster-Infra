@@ -183,6 +183,7 @@ def get_vm_icon(name):
 # Homepage YAML Generation
 # --------------------------------------------------
 
+
 def generate_yaml(vms):
 
     entries = []
@@ -217,11 +218,17 @@ def generate_yaml(vms):
             }
         })
 
-    return yaml.safe_dump(
+    generated = yaml.safe_dump(
         entries,
         sort_keys=False,
         allow_unicode=True,
         default_flow_style=False,
+    )
+
+    # Indent generated entries under Infrastructure
+    return "".join(
+        "        " + line if line.strip() else line
+        for line in generated.splitlines(keepends=True)
     )
 
 
