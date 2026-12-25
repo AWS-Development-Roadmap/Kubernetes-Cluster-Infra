@@ -275,13 +275,8 @@ def generate_beszel_yaml():
                     "type": "beszel",
                     "url": BESZEL_URL,
 
-                    "username": (
-                        "{{ '{{HOMEPAGE_VAR_BESZEL_USERNAME}}' }}"
-                    ),
-
-                    "password": (
-                        "{{ '{{HOMEPAGE_VAR_BESZEL_PASSWORD}}' }}"
-                    ),
+                   "username": "{{ '{{HOMEPAGE_VAR_BESZEL_USERNAME}}' }}",
+                   "password": "{{ '{{HOMEPAGE_VAR_BESZEL_PASSWORD}}' }}",
 
                     "systemId": name,
                     "version": 2,
