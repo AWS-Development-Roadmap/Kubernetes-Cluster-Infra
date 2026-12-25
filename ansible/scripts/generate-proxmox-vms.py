@@ -6,19 +6,23 @@ import sys
 import requests
 import urllib3
 import yaml
+
 from pathlib import Path
 
 # --------------------------------------------------
 # Configuration
 # --------------------------------------------------
 
-PROXMOX_URL = os.getenv("PROXMOX_URL", "https://192.168.0.200:8006")
+PROXMOX_URL = os.getenv(
+    "PROXMOX_URL",
+    "https://192.168.0.200:8006"
+)
+
 PROXMOX_TOKEN_ID = os.getenv("PROXMOX_TOKEN_ID")
 PROXMOX_TOKEN_SECRET = os.getenv("PROXMOX_TOKEN_SECRET")
 
 OUTPUT_FILE = (
     Path(__file__).resolve().parent.parent
-    / "ansible"
     / "roles"
     / "management"
     / "templates"
@@ -26,7 +30,6 @@ OUTPUT_FILE = (
     / "proxmox-vms.yaml.j2"
 )
 
-# Homepage uses the Proxmox node and VMID to display stats.
 HOMEPAGE_URL = "https://192.168.0.200:8006"
 
 # --------------------------------------------------
@@ -34,13 +37,19 @@ HOMEPAGE_URL = "https://192.168.0.200:8006"
 # --------------------------------------------------
 
 def get_proxmox_session():
-    if not PROXMOX_TOKEN_ID or not PROXMOX_TOKEN_SECRET:
-        sys.exit("ERROR: Proxmox API token environment variables are missing.")
 
-    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+    if not PROXMOX_TOKEN_ID or not PROXMOX_TOKEN_SECRET:
+        sys.exit(
+            "ERROR: Proxmox API token environment variables are missing."
+        )
+
+    urllib3.disable_warnings(
+        urllib3.exceptions.InsecureRequestWarning
+    )
 
     session = requests.Session()
     session.verify = False
+
     session.headers.update({
         "Authorization": (
             f"PVEAPIToken={PROXMOX_TOKEN_ID}={PROXMOX_TOKEN_SECRET}"
@@ -51,53 +60,156 @@ def get_proxmox_session():
 
 
 def get_nodes(session):
-    response = session.get(f"{PROXMOX_URL}/api2/json/nodes")
+
+    response = session.get(
+        f"{PROXMOX_URL}/api2/json/nodes",
+        timeout=15
+    )
+
     response.raise_for_status()
+
     return response.json()["data"]
 
 
 def discover_vms(session):
+
     discovered = []
 
     for node in get_nodes(session):
+
         node_name = node["node"]
 
+        # ------------------------------------------
+        # Discover QEMU VMs
+        # ------------------------------------------
+
         response = session.get(
-            f"{PROXMOX_URL}/api2/json/nodes/{node_name}/qemu"
+            f"{PROXMOX_URL}/api2/json/nodes/{node_name}/qemu",
+            timeout=15
         )
+
         response.raise_for_status()
 
         for vm in response.json()["data"]:
-            # Only include running VMs.
-            if vm.get("status") != "running":
-                continue
 
             discovered.append({
                 "name": vm.get("name") or f"VM {vm['vmid']}",
                 "vmid": vm["vmid"],
                 "node": node_name,
+                "type": "qemu",
+                "status": vm.get("status", "unknown"),
             })
 
-    return sorted(discovered, key=lambda vm: vm["vmid"])
+        # ------------------------------------------
+        # Discover LXC containers
+        # ------------------------------------------
+
+        response = session.get(
+            f"{PROXMOX_URL}/api2/json/nodes/{node_name}/lxc",
+            timeout=15
+        )
+
+        response.raise_for_status()
+
+        for container in response.json()["data"]:
+
+            discovered.append({
+                "name": (
+                    container.get("name")
+                    or f"LXC {container['vmid']}"
+                ),
+                "vmid": container["vmid"],
+                "node": node_name,
+                "type": "lxc",
+                "status": container.get("status", "unknown"),
+            })
+
+    return sorted(
+        discovered,
+        key=lambda guest: guest["vmid"]
+    )
 
 
 # --------------------------------------------------
-# Homepage YAML generation
+# Homepage Icon Selection
+# --------------------------------------------------
+
+
+def get_vm_icon(name):
+
+    name = name.lower().replace("_", "-")
+
+    # Application / service icons
+    service_icons = {
+        "nextcloud": "nextcloud",
+        "vaultwarden": "vaultwarden",
+        "immich": "immich",
+        "n8n": "n8n",
+        "jellyfin": "jellyfin",
+        "mattermost": "mattermost",
+        "homepage": "homepage",
+        "portainer": "portainer",
+        "semaphore": "semaphore",
+        "uptime-kuma": "uptime-kuma",
+        "netdata": "netdata",
+        "docker": "docker",
+        "proxmox": "proxmox",
+        "home-assistant": "home-assistant",
+    }
+
+    # Match service names first
+    for service, icon in service_icons.items():
+        if service in name:
+            return f"{icon}.png"
+
+    # Fall back to operating system icons
+    if "ubuntu" in name:
+        return "ubuntu.png"
+
+    elif "debian" in name:
+        return "debian.png"
+
+    elif "windows" in name:
+        return "windows.png"
+
+    return "server.png"
+
+
+
+# --------------------------------------------------
+# Homepage YAML Generation
 # --------------------------------------------------
 
 def generate_yaml(vms):
+
     entries = []
 
     for vm in vms:
-        name = vm["name"].replace('"', '\\"')
+
+        name = vm["name"]
+
+        guest_type = (
+            "VM" if vm["type"] == "qemu" else "LXC"
+        )
 
         entries.append({
-            f"{name}": {
-                "icon": "proxmox.png",
-                "href": HOMEPAGE_URL,
-                "description": f"Proxmox VM - VMID {vm['vmid']}",
+            name: {
+                "icon": get_vm_icon(name),
+
+                "href": (
+                    f"{HOMEPAGE_URL}/#v1:0:="
+                    f"{vm['type']}%2F{vm['vmid']}:4:::::::"
+                ),
+
+                "description": (
+                    f"{guest_type} - VMID {vm['vmid']} "
+                    f"({vm['status']})"
+                ),
+
                 "proxmoxNode": vm["node"],
+
                 "proxmoxVMID": vm["vmid"],
+
                 "showStats": True,
             }
         })
@@ -110,22 +222,47 @@ def generate_yaml(vms):
     )
 
 
+# --------------------------------------------------
+# Main
+# --------------------------------------------------
+
 def main():
+
     session = get_proxmox_session()
 
-    print("Discovering Proxmox VMs...")
+    print("Discovering Proxmox guests...")
 
-    vms = discover_vms(session)
+    guests = discover_vms(session)
 
-    print(f"Found {len(vms)} running VMs.")
+    qemu_count = sum(
+        guest["type"] == "qemu"
+        for guest in guests
+    )
 
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    lxc_count = sum(
+        guest["type"] == "lxc"
+        for guest in guests
+    )
 
-    generated = generate_yaml(vms)
+    print(f"Found {qemu_count} QEMU VMs.")
+    print(f"Found {lxc_count} LXC containers.")
+    print(f"Total guests: {len(guests)}")
 
-    current = OUTPUT_FILE.read_text() if OUTPUT_FILE.exists() else None
+    generated = generate_yaml(guests)
+
+    OUTPUT_FILE.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    current = (
+        OUTPUT_FILE.read_text()
+        if OUTPUT_FILE.exists()
+        else None
+    )
 
     if current == generated:
+
         print("No changes detected.")
         return
 
