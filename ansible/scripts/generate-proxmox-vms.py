@@ -154,7 +154,6 @@ def get_vm_icon(name):
         "portainer": "portainer",
         "semaphore": "semaphore",
         "uptime-kuma": "uptime-kuma",
-        "netdata": "netdata",
         "docker": "docker",
         "proxmox": "proxmox",
         "home-assistant": "home-assistant",

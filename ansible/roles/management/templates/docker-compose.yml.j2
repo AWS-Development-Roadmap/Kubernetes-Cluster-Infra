@@ -46,29 +46,6 @@ services:
       - homepage.description=Service monitoring
     restart: unless-stopped
 
-  netdata:
-    image: netdata/netdata:stable
-    container_name: netdata
-    ports:
-      - "{{ management_services.netdata.port }}:19999"
-    volumes:
-      - "{{ management_root }}/netdata:/var/lib/netdata"
-      - /etc/passwd:/host/etc/passwd:ro
-      - /etc/group:/host/etc/group:ro
-      - /proc:/host/proc:ro
-      - /sys:/host/sys:ro
-    cap_add:
-      - SYS_PTRACE
-    security_opt:
-      - apparmor:unconfined
-    labels:
-      - homepage.group=Management
-      - homepage.name=Netdata
-      - homepage.icon=netdata.png
-      - homepage.href=http://192.168.0.150:19999
-      - homepage.description=System monitoring
-    restart: unless-stopped
-
   semaphore:
     image: semaphoreui/semaphore:latest
     container_name: semaphore
@@ -90,15 +67,4 @@ services:
       - homepage.icon=ansible.png
       - homepage.href=http://192.168.0.150:3002
       - homepage.description=Ansible automation
-    restart: unless-stopped
-  homarr:
-    image: ghcr.io/homarr-labs/homarr:latest
-    container_name: homarr
-    ports:
-      - "{{ management_services.homarr.port }}:7575"
-    environment:
-      SECRET_ENCRYPTION_KEY: "{{ homarr_secret_encryption_key }}"
-    volumes:
-      - "{{ management_root }}/homarr:/appdata"
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
