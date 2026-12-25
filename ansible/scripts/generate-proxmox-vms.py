@@ -191,10 +191,7 @@ def generate_yaml(vms):
     for vm in vms:
 
         name = vm["name"]
-
-        guest_type = (
-            "VM" if vm["type"] == "qemu" else "LXC"
-        )
+        guest_type = "VM" if vm["type"] == "qemu" else "LXC"
 
         entries.append({
             name: {
@@ -211,8 +208,8 @@ def generate_yaml(vms):
                 ),
 
                 "proxmoxNode": vm["node"],
-
                 "proxmoxVMID": vm["vmid"],
+                "proxmoxType": vm["type"],
 
                 "showStats": True,
             }
@@ -229,6 +226,7 @@ def generate_yaml(vms):
         "    " + line if line.strip() else line
         for line in generated.splitlines(keepends=True)
     )
+
 
 
 # --------------------------------------------------
