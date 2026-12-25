@@ -100,4 +100,5 @@ services:
       SECRET_ENCRYPTION_KEY: "{{ homarr_secret_encryption_key }}"
     volumes:
       - "{{ management_root }}/homarr:/appdata"
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
