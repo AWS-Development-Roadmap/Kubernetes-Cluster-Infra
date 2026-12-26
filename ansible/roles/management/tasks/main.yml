@@ -27,6 +27,29 @@
     group: "1001"
     mode: "0755"
 
+- name: Deploy removed-service cleanup script
+  ansible.builtin.template:
+    src: cleanup_removed_services.py.j2
+    dest: "{{ management_root }}/cleanup_removed_services.py"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Check whether previous Compose file exists
+  ansible.builtin.stat:
+    path: "{{ management_root }}/docker-compose.yml"
+  register: previous_compose_file
+
+- name: Preserve previous Compose configuration
+  ansible.builtin.copy:
+    src: "{{ management_root }}/docker-compose.yml"
+    dest: "{{ management_root }}/docker-compose.yml.previous"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  when: previous_compose_file.stat.exists
+
 - name: Deploy Homepage Docker configuration
   ansible.builtin.template:
     src: docker.yaml.j2
@@ -42,7 +65,32 @@
     owner: root
     group: root
     mode: "0644"
-  notify: Restart management stack
+
+- name: Clean up resources belonging to removed services
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ management_root }}/cleanup_removed_services.py"
+  when: previous_compose_file.stat.exists
+  register: removed_service_cleanup
+  changed_when: >-
+    'Removing container' in removed_service_cleanup.stdout
+    or 'Removing volume' in removed_service_cleanup.stdout
+    or 'Deleting data' in removed_service_cleanup.stdout
+    or 'Removing unused image' in removed_service_cleanup.stdout
+
+- name: Display removed-service cleanup results
+  ansible.builtin.debug:
+    var: removed_service_cleanup.stdout_lines
+  when:
+    - previous_compose_file.stat.exists
+    - removed_service_cleanup is defined
+
+- name: Start management services
+  community.docker.docker_compose_v2:
+    project_src: "{{ management_root }}"
+    state: present
+    remove_orphans: true
 
 - name: Deploy Homepage settings
   ansible.builtin.template:
@@ -76,11 +124,6 @@
     group: root
     mode: "0644"
 
-- name: Start management services
-  community.docker.docker_compose_v2:
-    project_src: "{{ management_root }}"
-    state: present
-
 - name: Deploy Homepage Proxmox configuration
   ansible.builtin.template:
     src: proxmox.yaml.j2
@@ -88,3 +131,8 @@
     owner: root
     group: root
     mode: "0644"
+
+- name: Remove previous Compose configuration
+  ansible.builtin.file:
+    path: "{{ management_root }}/docker-compose.yml.previous"
+    state: absent

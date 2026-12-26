@@ -1,0 +1,223 @@
+
+#!/usr/bin/env python3
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+ROOT = Path("{{ management_root }}").resolve()
+OLD_COMPOSE = ROOT / "docker-compose.yml.previous"
+NEW_COMPOSE = ROOT / "docker-compose.yml"
+
+
+def run(command, check=True):
+    return subprocess.run(
+        command,
+        check=check,
+        capture_output=True,
+        text=True,
+    )
+
+
+def compose_config(path):
+    result = run([
+        "docker", "compose",
+        "--project-directory", str(ROOT),
+        "-f", str(path),
+        "config", "--format", "json",
+    ])
+    return json.loads(result.stdout)
+
+
+def bind_sources(config):
+    sources = set()
+
+    for service in config.get("services", {}).values():
+        for mount in service.get("volumes", []):
+            if mount.get("type") == "bind":
+                source = mount.get("source")
+                if source:
+                    sources.add(Path(source).resolve())
+
+    return sources
+
+
+def volume_sources(config):
+    sources = set()
+
+    for service in config.get("services", {}).values():
+        for mount in service.get("volumes", []):
+            if mount.get("type") == "volume" and mount.get("source"):
+                sources.add(mount["source"])
+
+    return sources
+
+
+def image_references(config):
+    return {
+        service["image"]
+        for service in config.get("services", {}).values()
+        if service.get("image")
+    }
+
+
+def remove_removed_services(old_config, new_config):
+    project = old_config.get("name") or ROOT.name
+
+    old_services = old_config.get("services", {})
+    new_services = new_config.get("services", {})
+
+    removed = set(old_services) - set(new_services)
+
+    if not removed:
+        print("No removed services found.")
+        return
+
+    print("Removed services:", ", ".join(sorted(removed)))
+
+    old_bind_sources = bind_sources(old_config)
+    new_bind_sources = bind_sources(new_config)
+
+    old_volumes = volume_sources(old_config)
+    new_volumes = volume_sources(new_config)
+
+    old_images = image_references(old_config)
+    new_images = image_references(new_config)
+
+    removed_images = set()
+
+    for service in sorted(removed):
+        containers = run([
+            "docker", "ps", "-aq",
+            "--filter", f"label=com.docker.compose.project={project}",
+            "--filter", f"label=com.docker.compose.service={service}",
+        ], check=False)
+
+        container_ids = containers.stdout.split()
+
+        for container_id in container_ids:
+            result = run([
+                "docker", "inspect",
+                "--format", "{{ '{{' }}.Image{{ '}}' }}",
+                container_id,
+            ], check=False)
+
+            if result.returncode == 0 and result.stdout.strip():
+                removed_images.add(result.stdout.strip())
+
+            print(f"Removing container {container_id}")
+            run(["docker", "rm", "-f", container_id])
+
+    # Remove dedicated Compose volumes only when no container uses them.
+    for volume in sorted(old_volumes - new_volumes):
+        actual_volumes = run([
+            "docker", "volume", "ls", "-q",
+            "--filter", f"label=com.docker.compose.project={project}",
+            "--filter", f"label=com.docker.compose.volume={volume}",
+        ], check=False).stdout.split()
+
+        for actual_volume in actual_volumes:
+            users = run([
+                "docker", "ps", "-aq",
+                "--filter", f"volume={actual_volume}",
+            ], check=False).stdout.split()
+
+            if users:
+                print(f"Keeping volume {actual_volume}: still in use.")
+                continue
+
+            print(f"Removing volume {actual_volume}")
+            run(["docker", "volume", "rm", actual_volume])
+
+    # Delete bind mounts only inside the management root.
+    for source in sorted(old_bind_sources - new_bind_sources):
+        try:
+            source.relative_to(ROOT)
+        except ValueError:
+            print(f"Keeping bind mount outside management root: {source}")
+            continue
+
+        if source == ROOT:
+            print("Keeping management root.")
+            continue
+
+        # Protect parent/child paths shared with active services.
+        overlaps = any(
+            source == active
+            or source in active.parents
+            or active in source.parents
+            for active in new_bind_sources
+        )
+
+        if overlaps:
+            print(f"Keeping shared bind mount: {source}")
+            continue
+
+        if source.is_symlink():
+            print(f"Keeping symlink for safety: {source}")
+            continue
+
+        if source.is_dir():
+            print(f"Deleting data directory: {source}")
+            shutil.rmtree(source)
+        elif source.is_file():
+            print(f"Deleting data file: {source}")
+            source.unlink()
+
+    # Remove an old image only when no container anywhere uses it.
+    for image_id in sorted(removed_images):
+        users = run([
+            "docker", "ps", "-aq",
+            "--filter", f"ancestor={image_id}",
+        ], check=False).stdout.split()
+
+        if users:
+            print(f"Keeping image {image_id}: still used by a container.")
+            continue
+
+        print(f"Removing unused image {image_id}")
+        run(["docker", "image", "rm", image_id], check=False)
+
+    # Also clean up old image references not used by the new stack.
+    for image in sorted(old_images - new_images):
+        result = run([
+            "docker", "image", "inspect",
+            "--format", "{{ '{{' }}.Id{{ '}}' }}",
+            image,
+        ], check=False)
+
+        if result.returncode != 0:
+            continue
+
+        image_id = result.stdout.strip()
+
+        users = run([
+            "docker", "ps", "-aq",
+            "--filter", f"ancestor={image_id}",
+        ], check=False).stdout.split()
+
+        if users:
+            print(f"Keeping image {image}: used by another container.")
+            continue
+
+        print(f"Removing unused image reference {image}")
+        run(["docker", "image", "rm", image], check=False)
+
+
+def main():
+    if not OLD_COMPOSE.exists() or not NEW_COMPOSE.exists():
+        print("Previous or current Compose file missing; skipping cleanup.")
+        return
+
+    old_config = compose_config(OLD_COMPOSE)
+    new_config = compose_config(NEW_COMPOSE)
+
+    remove_removed_services(old_config, new_config)
+
+
+if __name__ == "__main__":
+    main()

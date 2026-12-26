@@ -4,3 +4,4 @@
     project_src: "{{ management_root }}"
     state: present
     recreate: auto
+    remove_orphans: true
