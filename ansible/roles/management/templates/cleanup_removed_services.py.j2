@@ -198,7 +198,7 @@ def remove_images(images, current_images, remaining_image_ids, apply):
     for image in sorted(images - current_images):
         result = run([
             "docker", "image", "inspect",
-            "--format", "{{.Id}}", image,
+            "--format", "{{ '{{' }}.Id{{ '}}' }}",
         ], check=False)
 
         if result.returncode != 0:
