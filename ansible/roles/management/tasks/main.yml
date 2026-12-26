@@ -7,7 +7,112 @@
     group: root
     mode: "0755"
 
-- name: Create service data directories
+- name: Check whether current Compose file exists
+  ansible.builtin.stat:
+    path: "{{ management_root }}/docker-compose.yml"
+  register: current_compose_file
+
+- name: Deploy candidate management Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ management_root }}/docker-compose.next.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Validate candidate Docker Compose configuration
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ management_root }}/docker-compose.next.yml"
+      - config
+      - --quiet
+  changed_when: false
+
+- name: Get active Compose services
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ management_root }}/docker-compose.yml"
+      - config
+      - --services
+  register: active_compose_services
+  changed_when: false
+  when: current_compose_file.stat.exists
+
+- name: Get candidate Compose services
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ management_root }}/docker-compose.next.yml"
+      - config
+      - --services
+  register: candidate_compose_services
+  changed_when: false
+
+- name: Identify removed services
+  ansible.builtin.set_fact:
+    removed_management_services: >-
+      {{
+        (active_compose_services.stdout_lines | default([]))
+        | difference(candidate_compose_services.stdout_lines)
+      }}
+
+- name: Validate removed service names
+  ansible.builtin.assert:
+    that:
+      - item is match('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$')
+    fail_msg: "Unsafe removed service name: {{ item }}"
+  loop: "{{ removed_management_services }}"
+
+- name: Display removed services
+  ansible.builtin.debug:
+    msg: >-
+      {{
+        removed_management_services
+        if removed_management_services | length > 0
+        else ['No removed services found.']
+      }}
+
+- name: Display cleanup mode
+  ansible.builtin.debug:
+    msg: >-
+      {{
+        'DRY RUN: No Compose deployment or service cleanup will occur.'
+        if management_cleanup_dry_run | default(true) | bool
+        else 'LIVE: Candidate Compose configuration will be deployed and removed services cleaned up.'
+      }}
+
+# LIVE DEPLOYMENT ONLY
+
+- name: Remove obsolete Python cleanup script
+  ansible.builtin.file:
+    path: "{{ management_root }}/cleanup_removed_services.py"
+    state: absent
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+
+- name: Remove obsolete cleanup inventory
+  ansible.builtin.file:
+    path: "{{ management_root }}/cleanup-inventory"
+    state: absent
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+
+- name: Remove obsolete previous Compose backup
+  ansible.builtin.file:
+    path: "{{ management_root }}/docker-compose.yml.previous"
+    state: absent
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+
+- name: Create active service data directories
   ansible.builtin.file:
     path: "{{ management_root }}/{{ item }}"
     state: directory
@@ -18,6 +123,9 @@
     - homepage
     - portainer
     - uptime-kuma
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+    - item in candidate_compose_services.stdout_lines
 
 - name: Create Semaphore data directory
   ansible.builtin.file:
@@ -26,31 +134,10 @@
     owner: "1001"
     group: "1001"
     mode: "0755"
-
-- name: Deploy removed-service cleanup script
-  ansible.builtin.template:
-    src: cleanup_removed_services.py.j2
-    dest: "{{ management_root }}/cleanup_removed_services.py"
-    owner: root
-    group: root
-    mode: "0755"
-
-- name: Check whether current Compose file exists
-  ansible.builtin.stat:
-    path: "{{ management_root }}/docker-compose.yml"
-  register: current_compose_file
-
-- name: Preserve previous Compose configuration
-  ansible.builtin.copy:
-    src: "{{ management_root }}/docker-compose.yml"
-    dest: "{{ management_root }}/docker-compose.yml.previous"
-    remote_src: true
-    owner: root
-    group: root
-    mode: "0644"
   when:
-    - current_compose_file.stat.exists
     - not (management_cleanup_dry_run | default(true) | bool)
+    - "'semaphore' in candidate_compose_services.stdout_lines"
+
 - name: Deploy Homepage Docker configuration
   ansible.builtin.template:
     src: docker.yaml.j2
@@ -58,66 +145,9 @@
     owner: root
     group: root
     mode: "0644"
-
-- name: Deploy management Docker Compose file
-  ansible.builtin.template:
-    src: docker-compose.yml.j2
-    dest: "{{ management_root }}/docker-compose.yml"
-    owner: root
-    group: root
-    mode: "0644"
-
-- name: Validate new Docker Compose configuration
-  ansible.builtin.command:
-    argv:
-      - docker
-      - compose
-      - -f
-      - "{{ management_root }}/docker-compose.yml"
-      - config
-      - --quiet
-  changed_when: false
-
-- name: Inspect removed-service resources (dry run)
-  ansible.builtin.command:
-    argv:
-      - python3
-      - "{{ management_root }}/cleanup_removed_services.py"
   when:
-    - current_compose_file.stat.exists
-  register: removed_service_cleanup
-  changed_when: false
-
-- name: Display removed-service cleanup preview
-  ansible.builtin.debug:
-    var: removed_service_cleanup.stdout_lines
-  when:
-    - current_compose_file.stat.exists
-
-- name: Apply removed-service cleanup
-  ansible.builtin.command:
-    argv:
-      - python3
-      - "{{ management_root }}/cleanup_removed_services.py"
-      - --apply
-  when:
-    - current_compose_file.stat.exists
     - not (management_cleanup_dry_run | default(true) | bool)
-  register: removed_service_cleanup_apply
-  changed_when: "'DELETE:' in removed_service_cleanup_apply.stdout"
-
-- name: Display cleanup execution results
-  ansible.builtin.debug:
-    var: removed_service_cleanup_apply.stdout_lines
-  when:
-    - current_compose_file.stat.exists
-    - not (management_cleanup_dry_run | default(true) | bool)
-
-- name: Start management services
-  community.docker.docker_compose_v2:
-    project_src: "{{ management_root }}"
-    state: present
-    remove_orphans: false
+    - "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage settings
   ansible.builtin.template:
@@ -126,6 +156,9 @@
     owner: root
     group: root
     mode: "0644"
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+    - "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage custom CSS
   ansible.builtin.template:
@@ -134,6 +167,9 @@
     owner: root
     group: root
     mode: "0644"
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+    - "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage widgets
   ansible.builtin.template:
@@ -142,6 +178,9 @@
     owner: root
     group: root
     mode: "0644"
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+    - "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage services
   ansible.builtin.template:
@@ -150,6 +189,9 @@
     owner: root
     group: root
     mode: "0644"
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+    - "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage Proxmox configuration
   ansible.builtin.template:
@@ -158,3 +200,33 @@
     owner: root
     group: root
     mode: "0644"
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+    - "'homepage' in candidate_compose_services.stdout_lines"
+
+- name: Promote candidate Compose configuration
+  ansible.builtin.copy:
+    src: "{{ management_root }}/docker-compose.next.yml"
+    dest: "{{ management_root }}/docker-compose.yml"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+
+- name: Start management services and remove orphan containers
+  community.docker.docker_compose_v2:
+    project_src: "{{ management_root }}"
+    state: present
+    remove_orphans: true
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+
+- name: Remove data directories for removed services
+  ansible.builtin.file:
+    path: "{{ management_root }}/{{ item }}"
+    state: absent
+  loop: "{{ removed_management_services }}"
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
