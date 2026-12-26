@@ -85,7 +85,6 @@
       - "{{ management_root }}/cleanup_removed_services.py"
   when:
     - current_compose_file.stat.exists
-    - management_cleanup_enabled | default(false) | bool
   register: removed_service_cleanup
   changed_when: false
 
@@ -94,7 +93,6 @@
     var: removed_service_cleanup.stdout_lines
   when:
     - current_compose_file.stat.exists
-    - management_cleanup_enabled | default(false) | bool
 
 - name: Apply removed-service cleanup
   ansible.builtin.command:
@@ -113,7 +111,6 @@
     var: removed_service_cleanup_apply.stdout_lines
   when:
     - current_compose_file.stat.exists
-    - management_cleanup_enabled | default(false) | bool
     - not (management_cleanup_dry_run | default(true) | bool)
 
 - name: Start management services
