@@ -1,0 +1,29 @@
+/* Desktop: Serverden Overview 70%, Useful Links 30% */
+@media (min-width: 1024px) {
+  #layout-groups {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  #layout-groups > .services-group:nth-child(1) {
+    flex: 0 0 70%;
+    max-width: 70%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  #layout-groups > .services-group:nth-child(2) {
+    flex: 0 0 30%;
+    max-width: 30%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+/* Mobile and tablet: stack sections */
+@media (max-width: 1023px) {
+  #layout-groups > .services-group {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}
