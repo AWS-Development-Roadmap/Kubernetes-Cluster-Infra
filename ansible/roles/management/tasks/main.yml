@@ -7,11 +7,6 @@
     group: root
     mode: "0755"
 
-- name: Check whether current Compose file exists
-  ansible.builtin.stat:
-    path: "{{ management_root }}/docker-compose.yml"
-  register: current_compose_file
-
 - name: Deploy candidate management Docker Compose file
   ansible.builtin.template:
     src: docker-compose.yml.j2
@@ -31,19 +26,6 @@
       - --quiet
   changed_when: false
 
-- name: Get active Compose services
-  ansible.builtin.command:
-    argv:
-      - docker
-      - compose
-      - -f
-      - "{{ management_root }}/docker-compose.yml"
-      - config
-      - --services
-  register: active_compose_services
-  changed_when: false
-  when: current_compose_file.stat.exists
-
 - name: Get candidate Compose services
   ansible.builtin.command:
     argv:
@@ -56,20 +38,87 @@
   register: candidate_compose_services
   changed_when: false
 
-- name: Identify removed services
+# Inspect actual Docker containers, including stopped containers.
+
+- name: Get management project container IDs
+  ansible.builtin.command:
+    argv:
+      - docker
+      - ps
+      - -aq
+      - --filter
+      - label=com.docker.compose.project=management
+  register: management_container_ids
+  changed_when: false
+
+- name: Inspect management project containers
+  ansible.builtin.command:
+    argv: "{{ ['docker', 'inspect'] + management_container_ids.stdout_lines }}"
+  register: management_container_inspection
+  changed_when: false
+  when: management_container_ids.stdout_lines | length > 0
+
+- name: Initialize orphan container list
+  ansible.builtin.set_fact:
+    orphan_management_containers: []
+
+- name: Identify orphan management containers
+  ansible.builtin.set_fact:
+    orphan_management_containers: >-
+      {{
+        orphan_management_containers
+        +
+        [{
+          'name': item.Name | regex_replace('^/', ''),
+          'service': item.Config.Labels['com.docker.compose.service'],
+          'status': item.State.Status
+        }]
+      }}
+  loop: "{{ management_container_inspection.stdout | default('[]') | from_json }}"
+  when:
+    - item.Config.Labels is defined
+    - item.Config.Labels is not none
+    - "'com.docker.compose.service' in item.Config.Labels"
+    - item.Config.Labels['com.docker.compose.service'] not in candidate_compose_services.stdout_lines
+
+- name: Identify removed management services
   ansible.builtin.set_fact:
     removed_management_services: >-
       {{
-        (active_compose_services.stdout_lines | default([]))
-        | difference(candidate_compose_services.stdout_lines)
+        orphan_management_containers
+        | map(attribute='service')
+        | unique
+        | list
       }}
 
-- name: Validate removed service names
-  ansible.builtin.assert:
-    that:
-      - item is match('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$')
-    fail_msg: "Unsafe removed service name: {{ item }}"
-  loop: "{{ removed_management_services }}"
+# Inspect existing service directories.
+
+- name: Scan management directory for existing directories
+  ansible.builtin.find:
+    paths: "{{ management_root }}"
+    file_type: directory
+    recurse: false
+    hidden: true
+  register: management_service_directory_scan
+
+- name: Initialize removed service directory list
+  ansible.builtin.set_fact:
+    removed_management_service_directories: []
+
+- name: Match directories to orphan services
+  ansible.builtin.set_fact:
+    removed_management_service_directories: >-
+      {{
+        removed_management_service_directories + [item.path]
+      }}
+  loop: "{{ management_service_directory_scan.files }}"
+  when: item.path | basename in removed_management_services
+
+# Dry-run reporting.
+
+- name: Display orphan containers
+  ansible.builtin.debug:
+    var: orphan_management_containers
 
 - name: Display removed services
   ansible.builtin.debug:
@@ -77,7 +126,16 @@
       {{
         removed_management_services
         if removed_management_services | length > 0
-        else ['No removed services found.']
+        else ['No orphan containers found.']
+      }}
+
+- name: Display matching service directories
+  ansible.builtin.debug:
+    msg: >-
+      {{
+        removed_management_service_directories
+        if removed_management_service_directories | length > 0
+        else ['No matching service directories found.']
       }}
 
 - name: Display cleanup mode
@@ -86,10 +144,10 @@
       {{
         'DRY RUN: No Compose deployment or service cleanup will occur.'
         if management_cleanup_dry_run | default(true) | bool
-        else 'LIVE: Candidate Compose configuration will be deployed and removed services cleaned up.'
+        else 'LIVE: Candidate Compose configuration will be deployed and orphan services cleaned up.'
       }}
 
-# LIVE DEPLOYMENT ONLY
+# LIVE DEPLOYMENT ONLY.
 
 - name: Remove obsolete Python cleanup script
   ansible.builtin.file:
@@ -223,10 +281,10 @@
   when:
     - not (management_cleanup_dry_run | default(true) | bool)
 
-- name: Remove data directories for removed services
+- name: Remove data directories for orphan services
   ansible.builtin.file:
-    path: "{{ management_root }}/{{ item }}"
+    path: "{{ item }}"
     state: absent
-  loop: "{{ removed_management_services }}"
+  loop: "{{ removed_management_service_directories }}"
   when:
     - not (management_cleanup_dry_run | default(true) | bool)
