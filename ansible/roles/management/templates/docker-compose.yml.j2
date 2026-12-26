@@ -48,6 +48,12 @@ services:
       - homepage.href=http://192.168.0.150:3001
       - homepage.description=Service monitoring
     restart: unless-stopped
+    
+  ubuntu:
+    image: ubuntu:24.04
+    container_name: ubuntu-temp
+    command: sleep infinity
+    restart: unless-stopped
 
   semaphore:
     image: semaphoreui/semaphore:latest

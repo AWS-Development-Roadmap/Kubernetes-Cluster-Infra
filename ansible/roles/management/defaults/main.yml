@@ -10,5 +10,7 @@ management_services:
     port: 3001
   semaphore:
     port: 3002
+  ubuntu:
+    port: 3003
 
 management_timezone: America/New_York

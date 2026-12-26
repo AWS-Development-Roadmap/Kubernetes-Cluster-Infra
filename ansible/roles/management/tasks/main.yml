@@ -18,6 +18,7 @@
     - homepage
     - portainer
     - uptime-kuma
+    - ubuntu
 
 - name: Create Semaphore data directory
   ansible.builtin.file:
