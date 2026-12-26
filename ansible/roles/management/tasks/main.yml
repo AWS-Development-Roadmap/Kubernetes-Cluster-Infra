@@ -52,6 +52,14 @@
     group: root
     mode: "0644"
 
+- name: Deploy Homepage custom CSS
+  ansible.builtin.template:
+    src: custom.css.j2
+    dest: "{{ management_root }}/homepage/custom.css"
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Deploy Homepage widgets
   ansible.builtin.template:
     src: widgets.yaml.j2
