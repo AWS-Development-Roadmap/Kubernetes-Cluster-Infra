@@ -1,3 +1,4 @@
+```yaml
 ---
 - name: Create management directory
   ansible.builtin.file:
@@ -35,10 +36,10 @@
     group: root
     mode: "0755"
 
-- name: Check whether previous Compose file exists
+- name: Check whether current Compose file exists
   ansible.builtin.stat:
     path: "{{ management_root }}/docker-compose.yml"
-  register: previous_compose_file
+  register: current_compose_file
 
 - name: Preserve previous Compose configuration
   ansible.builtin.copy:
@@ -48,7 +49,7 @@
     owner: root
     group: root
     mode: "0644"
-  when: previous_compose_file.stat.exists
+  when: current_compose_file.stat.exists
 
 - name: Deploy Homepage Docker configuration
   ansible.builtin.template:
@@ -66,31 +67,61 @@
     group: root
     mode: "0644"
 
-- name: Clean up resources belonging to removed services
+- name: Validate new Docker Compose configuration
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ management_root }}/docker-compose.yml"
+      - config
+      - --quiet
+  changed_when: false
+
+- name: Inspect removed-service resources (dry run)
   ansible.builtin.command:
     argv:
       - python3
       - "{{ management_root }}/cleanup_removed_services.py"
-  when: previous_compose_file.stat.exists
+  when:
+    - current_compose_file.stat.exists
+    - management_cleanup_enabled | default(false) | bool
   register: removed_service_cleanup
-  changed_when: >-
-    'Removing container' in removed_service_cleanup.stdout
-    or 'Removing volume' in removed_service_cleanup.stdout
-    or 'Deleting data' in removed_service_cleanup.stdout
-    or 'Removing unused image' in removed_service_cleanup.stdout
+  changed_when: false
 
-- name: Display removed-service cleanup results
+- name: Display removed-service cleanup preview
   ansible.builtin.debug:
     var: removed_service_cleanup.stdout_lines
   when:
-    - previous_compose_file.stat.exists
-    - removed_service_cleanup is defined
+    - current_compose_file.stat.exists
+    - management_cleanup_enabled | default(false) | bool
+
+- name: Apply removed-service cleanup
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ management_root }}/cleanup_removed_services.py"
+      - --apply
+  when:
+    - current_compose_file.stat.exists
+    - management_cleanup_enabled | default(false) | bool
+    - not (management_cleanup_dry_run | default(true) | bool)
+  register: removed_service_cleanup_apply
+  changed_when: "'DELETE:' in removed_service_cleanup_apply.stdout"
+
+- name: Display cleanup execution results
+  ansible.builtin.debug:
+    var: removed_service_cleanup_apply.stdout_lines
+  when:
+    - current_compose_file.stat.exists
+    - management_cleanup_enabled | default(false) | bool
+    - not (management_cleanup_dry_run | default(true) | bool)
 
 - name: Start management services
   community.docker.docker_compose_v2:
     project_src: "{{ management_root }}"
     state: present
-    remove_orphans: true
+    remove_orphans: false
 
 - name: Deploy Homepage settings
   ansible.builtin.template:
@@ -131,8 +162,4 @@
     owner: root
     group: root
     mode: "0644"
-
-- name: Remove previous Compose configuration
-  ansible.builtin.file:
-    path: "{{ management_root }}/docker-compose.yml.previous"
-    state: absent
+```

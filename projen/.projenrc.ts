@@ -140,7 +140,22 @@ planWorkflow?.addJob("plan", {
 const applyWorkflow = project.github?.addWorkflow("terraform-apply");
 
 applyWorkflow?.on({
-  workflowDispatch: {},
+  workflowDispatch: {
+    inputs: {
+      cleanup_enabled: {
+        description: "Enable removed-service cleanup",
+        required: false,
+        type: "boolean",
+        default: "false",
+      },
+      cleanup_dry_run: {
+        description: "Preview cleanup without deleting resources",
+        required: false,
+        type: "boolean",
+        default: "true",
+      },
+    },
+  },
 });
 
 applyWorkflow?.addJob("plan", {
@@ -243,6 +258,8 @@ applyWorkflow?.addJob("apply", {
       workingDirectory: "ansible",
       env: {
         ANSIBLE_VAULT_PASSWORD: "${{ secrets.ANSIBLE_VAULT_PASSWORD }}",
+        CLEANUP_ENABLED: "${{ inputs.cleanup_enabled }}",
+        CLEANUP_DRY_RUN: "${{ inputs.cleanup_dry_run }}",
       },
       run: [
         "set -e",
@@ -250,7 +267,12 @@ applyWorkflow?.addJob("apply", {
         "trap 'rm -f \"$VAULT_PASSWORD_FILE\"' EXIT",
         'chmod 600 "$VAULT_PASSWORD_FILE"',
         'printf \'%s\' "$ANSIBLE_VAULT_PASSWORD" > "$VAULT_PASSWORD_FILE"',
-        'ansible-playbook -i inventory/hosts.ini playbook/site.yml --vault-password-file "$VAULT_PASSWORD_FILE"',
+        [
+          "ansible-playbook -i inventory/hosts.ini playbook/site.yml",
+          '--vault-password-file "$VAULT_PASSWORD_FILE"',
+          '-e "management_cleanup_enabled=$CLEANUP_ENABLED"',
+          '-e "management_cleanup_dry_run=$CLEANUP_DRY_RUN"',
+        ].join(" "),
       ].join("\n"),
     },
   ],
