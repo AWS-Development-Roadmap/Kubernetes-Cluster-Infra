@@ -25,7 +25,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - "{{ management_root }}/portainer:/data"
     labels:
-      - homepage.group=Management
+      - homepage.group=Docker
       - homepage.name=Portainer
       - homepage.icon=portainer.png
       - homepage.href=http://192.168.0.150:9000
@@ -42,7 +42,7 @@ services:
     environment:
       - TZ={{ management_timezone }}
     labels:
-      - homepage.group=Management
+      - homepage.group=Docker
       - homepage.name=Uptime Kuma
       - homepage.icon=uptime-kuma.png
       - homepage.href=http://192.168.0.150:3001
@@ -65,7 +65,7 @@ services:
       SEMAPHORE_ADMIN_NAME: Administrator
       SEMAPHORE_ADMIN_EMAIL: admin@example.local
     labels:
-      - homepage.group=Management
+      - homepage.group=Docker
       - homepage.name=Semaphore
       - homepage.icon=ansible.png
       - homepage.href=http://192.168.0.150:3002
