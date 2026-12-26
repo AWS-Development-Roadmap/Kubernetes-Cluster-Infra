@@ -48,8 +48,9 @@
     owner: root
     group: root
     mode: "0644"
-  when: current_compose_file.stat.exists
-
+  when:
+    - current_compose_file.stat.exists
+    - not (management_cleanup_dry_run | default(true) | bool)
 - name: Deploy Homepage Docker configuration
   ansible.builtin.template:
     src: docker.yaml.j2
@@ -103,7 +104,6 @@
       - --apply
   when:
     - current_compose_file.stat.exists
-    - management_cleanup_enabled | default(false) | bool
     - not (management_cleanup_dry_run | default(true) | bool)
   register: removed_service_cleanup_apply
   changed_when: "'DELETE:' in removed_service_cleanup_apply.stdout"

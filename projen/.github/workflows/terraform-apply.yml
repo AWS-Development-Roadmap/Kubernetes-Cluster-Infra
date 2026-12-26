@@ -4,15 +4,13 @@ name: terraform-apply
 on:
   workflow_dispatch:
     inputs:
-      cleanup_enabled:
-        description: Enable removed-service cleanup
-        required: false
-        type: boolean
-        default: "false"
       cleanup_dry_run:
         description: Preview cleanup without deleting resources
-        required: false
-        type: boolean
+        required: true
+        type: choice
+        options:
+          - "true"
+          - "false"
         default: "true"
 jobs:
   plan:
@@ -115,7 +113,6 @@ jobs:
         id: run_ansible
         env:
           ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
-          CLEANUP_ENABLED: ${{ inputs.cleanup_enabled }}
           CLEANUP_DRY_RUN: ${{ inputs.cleanup_dry_run }}
         run: |-
           set -e
@@ -123,5 +120,5 @@ jobs:
           trap 'rm -f "$VAULT_PASSWORD_FILE"' EXIT
           chmod 600 "$VAULT_PASSWORD_FILE"
           printf '%s' "$ANSIBLE_VAULT_PASSWORD" > "$VAULT_PASSWORD_FILE"
-          ansible-playbook -i inventory/hosts.ini playbook/site.yml --vault-password-file "$VAULT_PASSWORD_FILE" -e "management_cleanup_enabled=$CLEANUP_ENABLED" -e "management_cleanup_dry_run=$CLEANUP_DRY_RUN"
+          ansible-playbook -i inventory/hosts.ini playbook/site.yml --vault-password-file "$VAULT_PASSWORD_FILE" -e "management_cleanup_dry_run=$CLEANUP_DRY_RUN"
         working-directory: ansible

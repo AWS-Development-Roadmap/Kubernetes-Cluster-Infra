@@ -288,11 +288,12 @@ def main():
     )
 
     if not removed:
-        print("No removed services found.")
-
         if args.apply:
+            print("CLEANUP: No removed services found. Nothing to delete.")
             save_inventory(project, current)
             print("Inventory synchronized.")
+        else:
+            print("DRY RUN: No removed services found. Nothing would be deleted.")
 
         return 0
 
