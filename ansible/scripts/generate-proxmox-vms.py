@@ -247,8 +247,9 @@ def generate_proxmox_yaml(vms):
         default_flow_style=False,
     )
 
+    # Eight spaces places VM/LXC cards inside Infrastructure.
     return "".join(
-        "    " + line if line.strip() else line
+        "        " + line if line.strip() else line
         for line in generated.splitlines(keepends=True)
     )
 
@@ -256,7 +257,6 @@ def generate_proxmox_yaml(vms):
 # --------------------------------------------------
 # Beszel YAML Generation
 # --------------------------------------------------
-
 
 def generate_beszel_yaml():
 
