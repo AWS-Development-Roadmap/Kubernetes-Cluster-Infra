@@ -288,3 +288,14 @@
   loop: "{{ removed_management_service_directories }}"
   when:
     - not (management_cleanup_dry_run | default(true) | bool)
+
+- name: Deploy Homepage bookmarks
+  ansible.builtin.template:
+    src: bookmarks.yaml.j2
+    dest: "{{ management_root }}/homepage/bookmarks.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - not (management_cleanup_dry_run | default(true) | bool)
+    - "'homepage' in candidate_compose_services.stdout_lines"
