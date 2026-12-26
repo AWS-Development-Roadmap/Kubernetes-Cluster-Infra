@@ -1,78 +1,78 @@
 
-- Docker:
-    - Nextcloud:
-        icon: nextcloud.png
-        href: https://nextcloud.serverden.online/index.php/login
-        description: Personal cloud and file storage
+- Serverden Overview:
+    - Docker:
+        - Nextcloud:
+            icon: nextcloud.png
+            href: https://nextcloud.serverden.online/index.php/login
+            description: Personal cloud and file storage
 
-    - Semaphore:
-        icon: ansible.png
-        href: http://192.168.0.150:3002
-        description: Ansible automation
+        - Semaphore:
+            icon: ansible.png
+            href: http://192.168.0.150:3002
+            description: Ansible automation
 
-    - Uptime Kuma:
-        icon: uptime-kuma.png
-        href: http://192.168.0.150:3001
-        description: Service monitoring
+        - Uptime Kuma:
+            icon: uptime-kuma.png
+            href: http://192.168.0.150:3001
+            description: Service monitoring
 
-    - Portainer:
-        icon: portainer.png
-        href: http://192.168.0.150:9000
-        description: Docker container management
+        - Portainer:
+            icon: portainer.png
+            href: http://192.168.0.150:9000
+            description: Docker container management
 
-- Networking:
-    - UniFi Network:
-        icon: unifi.png
-        href: https://192.168.0.1
-        description: UniFi Cloud Gateway Fiber
-        widget:
-          type: unifi
-          url: https://192.168.0.1
-          key: "{{ '{{HOMEPAGE_VAR_UNIFI_API_KEY}}' }}"
-          fields:
-            - uptime
-            - wan
-            - lan_users
-            - wlan_users
+    - Networking:
+        - UniFi Network:
+            icon: unifi.png
+            href: https://192.168.0.1
+            description: UniFi Cloud Gateway Fiber
+            widget:
+                type: unifi
+                url: https://192.168.0.1
+                key: "{{ '{{HOMEPAGE_VAR_UNIFI_API_KEY}}' }}"
+                fields:
+                    - uptime
+                    - wan
+                    - lan_users
+                    - wlan_users
 
-- Infrastructure:
-    - Proxmox:
-        icon: proxmox.png
-        href: https://192.168.0.200:8006
-        description: Proxmox virtualization management
-        widget:
-          type: proxmox
-          url: https://192.168.0.200:8006
-          username: "{{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}' }}"
-          password: "{{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}' }}"
-          node: pve
-          fields:
-            - vms
-            - lxc
-            - resources.cpu
-            - resources.mem
+    - Infrastructure:
+        - Proxmox:
+            icon: proxmox.png
+            href: https://192.168.0.200:8006
+            description: Proxmox virtualization management
+            widget:
+                type: proxmox
+                url: https://192.168.0.200:8006
+                username: "{{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}' }}"
+                password: "{{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}' }}"
+                node: pve
+                fields:
+                    - vms
+                    - lxc
+                    - resources.cpu
+                    - resources.mem
 
 {% include 'files/proxmox-vms.yaml.j2' %}
 
-- Monitoring:
+    - Monitoring:
 {% include 'files/beszel-systems.yaml.j2' %}
-    - Beszel:
-        icon: beszel.png
-        href: https://beszel.serverden.online/
-        description: Server and VM monitoring
-        widget:
-          type: beszel
-          url: https://beszel.serverden.online
-          username: "{{ '{{HOMEPAGE_VAR_BESZEL_USERNAME}}' }}"
-          password: "{{ '{{HOMEPAGE_VAR_BESZEL_PASSWORD}}' }}"
-          version: 2
+        - Beszel:
+            icon: beszel.png
+            href: https://beszel.serverden.online/
+            description: Server and VM monitoring
+            widget:
+                type: beszel
+                url: https://beszel.serverden.online
+                username: "{{ '{{HOMEPAGE_VAR_BESZEL_USERNAME}}' }}"
+                password: "{{ '{{HOMEPAGE_VAR_BESZEL_PASSWORD}}' }}"
+                version: 2
 
-- Storage:
-    - Proxmox Storage:
-        icon: mdi-harddisk
-        href: https://192.168.0.200:8006
-        description: VM and LXC storage management
-
+    - Storage:
+        - Proxmox Storage:
+            icon: mdi-harddisk
+            href: https://192.168.0.200:8006
+            description: VM and LXC storage management
 
 - Useful Links:
     - Deep Work Music:
