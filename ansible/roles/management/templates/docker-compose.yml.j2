@@ -48,20 +48,6 @@ services:
       - homepage.href=http://192.168.0.150:3001
       - homepage.description=Service monitoring
     restart: unless-stopped
-    
-  ubuntu:
-    image: ubuntu:24.04
-    container_name: ubuntu-temp
-    command: sleep infinity
-    ports:
-      - "{{ management_services.ubuntu.port }}:3003"
-    restart: unless-stopped
-    labels:
-      - homepage.group=Docker
-      - homepage.name=Temp Ubuntu
-      - homepage.icon=ubuntu.png
-      - homepage.href=http://192.168.0.150:3003
-      - homepage.description=Temporary Ubuntu container for testing
 
   semaphore:
     image: semaphoreui/semaphore:latest
