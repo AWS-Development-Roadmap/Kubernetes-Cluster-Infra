@@ -114,7 +114,7 @@
   loop: "{{ management_service_directory_scan.files }}"
   when: item.path | basename in removed_management_services
 
-# Dry-run reporting.
+# Cleanup preview.
 
 - name: Display orphan containers
   ansible.builtin.debug:
@@ -142,12 +142,12 @@
   ansible.builtin.debug:
     msg: >-
       {{
-        'DRY RUN: No Compose deployment or service cleanup will occur.'
+        'DRY RUN: Cleanup disabled. Normal deployment will continue.'
         if management_cleanup_dry_run | default(true) | bool
-        else 'LIVE: Candidate Compose configuration will be deployed and orphan services cleaned up.'
+        else 'LIVE: Orphan cleanup enabled.'
       }}
 
-# LIVE DEPLOYMENT ONLY.
+# Remove obsolete cleanup artifacts only during live cleanup.
 
 - name: Remove obsolete Python cleanup script
   ansible.builtin.file:
@@ -170,6 +170,8 @@
   when:
     - not (management_cleanup_dry_run | default(true) | bool)
 
+# Normal service directories are always created.
+
 - name: Create active service data directories
   ansible.builtin.file:
     path: "{{ management_root }}/{{ item }}"
@@ -181,9 +183,7 @@
     - homepage
     - portainer
     - uptime-kuma
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
-    - item in candidate_compose_services.stdout_lines
+  when: item in candidate_compose_services.stdout_lines
 
 - name: Create Semaphore data directory
   ansible.builtin.file:
@@ -192,9 +192,9 @@
     owner: "1001"
     group: "1001"
     mode: "0755"
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
-    - "'semaphore' in candidate_compose_services.stdout_lines"
+  when: "'semaphore' in candidate_compose_services.stdout_lines"
+
+# Homepage configuration is always deployed.
 
 - name: Deploy Homepage Docker configuration
   ansible.builtin.template:
@@ -203,9 +203,7 @@
     owner: root
     group: root
     mode: "0644"
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
-    - "'homepage' in candidate_compose_services.stdout_lines"
+  when: "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage settings
   ansible.builtin.template:
@@ -214,9 +212,7 @@
     owner: root
     group: root
     mode: "0644"
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
-    - "'homepage' in candidate_compose_services.stdout_lines"
+  when: "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage custom CSS
   ansible.builtin.template:
@@ -225,9 +221,7 @@
     owner: root
     group: root
     mode: "0644"
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
-    - "'homepage' in candidate_compose_services.stdout_lines"
+  when: "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage widgets
   ansible.builtin.template:
@@ -236,9 +230,7 @@
     owner: root
     group: root
     mode: "0644"
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
-    - "'homepage' in candidate_compose_services.stdout_lines"
+  when: "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage services
   ansible.builtin.template:
@@ -247,9 +239,7 @@
     owner: root
     group: root
     mode: "0644"
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
-    - "'homepage' in candidate_compose_services.stdout_lines"
+  when: "'homepage' in candidate_compose_services.stdout_lines"
 
 - name: Deploy Homepage Proxmox configuration
   ansible.builtin.template:
@@ -258,9 +248,19 @@
     owner: root
     group: root
     mode: "0644"
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
-    - "'homepage' in candidate_compose_services.stdout_lines"
+  when: "'homepage' in candidate_compose_services.stdout_lines"
+
+- name: Deploy Homepage bookmarks
+  ansible.builtin.template:
+    src: bookmarks.yaml.j2
+    dest: "{{ management_root }}/homepage/bookmarks.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  when: "'homepage' in candidate_compose_services.stdout_lines"
+
+# Normal Compose deployment always happens.
+# Orphan removal is controlled separately by cleanup dry-run mode.
 
 - name: Promote candidate Compose configuration
   ansible.builtin.copy:
@@ -270,16 +270,14 @@
     owner: root
     group: root
     mode: "0644"
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
 
-- name: Start management services and remove orphan containers
+- name: Start management services
   community.docker.docker_compose_v2:
     project_src: "{{ management_root }}"
     state: present
-    remove_orphans: true
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
+    remove_orphans: "{{ not (management_cleanup_dry_run | default(true) | bool) }}"
+
+# Delete orphan service directories only during live cleanup.
 
 - name: Remove data directories for orphan services
   ansible.builtin.file:
@@ -288,14 +286,3 @@
   loop: "{{ removed_management_service_directories }}"
   when:
     - not (management_cleanup_dry_run | default(true) | bool)
-
-- name: Deploy Homepage bookmarks
-  ansible.builtin.template:
-    src: bookmarks.yaml.j2
-    dest: "{{ management_root }}/homepage/bookmarks.yaml"
-    owner: root
-    group: root
-    mode: "0644"
-  when:
-    - not (management_cleanup_dry_run | default(true) | bool)
-    - "'homepage' in candidate_compose_services.stdout_lines"
